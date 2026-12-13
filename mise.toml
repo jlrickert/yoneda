@@ -1,0 +1,38 @@
+[tools]
+go = "1.26"
+golangci-lint = "2"
+
+[env]
+# Local development defaults. Never put real secrets here.
+YONEDA_LISTEN = "127.0.0.1:8090"
+
+[tasks.build]
+description = "Build ./bin/yonedad and ./bin/yoneda"
+run = [
+  "go build -o bin/yonedad ./cmd/yonedad",
+  "go build -o bin/yoneda ./cmd/yoneda",
+]
+
+[tasks.test]
+description = "Unit tests"
+run = "go test -race ./..."
+
+[tasks.lint]
+description = "go vet and golangci-lint"
+run = ["go vet ./...", "golangci-lint run ./..."]
+
+[tasks."lint:leak"]
+description = "Fail if private deployment details or secrets appear in tracked files"
+run = "scripts/leak-check.sh"
+
+[tasks.check]
+description = "Everything CI runs: build, lint, test, leak check"
+depends = ["build", "lint", "test", "lint:leak"]
+
+[tasks.dev]
+description = "Run yonedad locally"
+run = "go run ./cmd/yonedad serve"
+
+[tasks.image]
+description = "Build the container image with Podman"
+run = "podman build --file Containerfile --tag localhost/yoneda:dev ."

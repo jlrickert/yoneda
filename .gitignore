@@ -1,0 +1,12 @@
+/bin/
+/dist/
+/.dev/
+.env
+.env.*
+!.env.example
+graphify-out/
+.DS_Store
+.idea/
+.tapper/
+go.work
+go.work.sum
