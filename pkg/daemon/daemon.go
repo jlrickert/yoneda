@@ -2,7 +2,7 @@
 //
 // It is one of yoneda's two extension points (the other is pkg/client). A
 // downstream build calls Main with its own extensions to produce a yonedad
-// that carries extra HTTP routes and commands:
+// that carries extra HTTP routes, commands and admin pages:
 //
 //	func main() { os.Exit(daemon.Main(version, myExtension{})) }
 //
@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html/template"
 	"net"
 	"net/http"
 	"time"
@@ -38,6 +39,35 @@ type Extension interface {
 	Routes(r chi.Router)
 	// Commands returns extra subcommands for the yonedad command.
 	Commands(rt *toolkit.Runtime) []*cobra.Command
+}
+
+// Page is a page an extension adds to the web interface, under /admin. It
+// is served at /admin/ext/<the extension's name>, or below that at Path,
+// and listed in the administration's navigation under the extension's
+// name.
+//
+// There is no sign-in yet, so anyone who can reach yonedad can open the
+// page: it must show nothing private and change nothing.
+type Page struct {
+	// Path is the page's address below the extension's own: lower-case
+	// letters and digits in groups joined by single hyphens. Empty means
+	// the extension's address itself.
+	Path string
+	// Title is the navigation label and the page heading.
+	Title string
+	// Planned marks a page that is not built yet.
+	Planned bool
+	// Body returns the page's content, which is placed inside yonedad's
+	// shell under the heading. It is trusted markup, built from the
+	// components the interface's stylesheet has. An error answers 500 and
+	// goes to the log.
+	Body func(r *http.Request) (template.HTML, error)
+}
+
+// PageProvider is an Extension that adds pages to the web interface. An
+// extension's name must then be usable in an address, as a Page's Path is.
+type PageProvider interface {
+	Pages() []Page
 }
 
 // Main runs yonedad with the given extensions and returns the process exit code.
@@ -102,13 +132,22 @@ func serveCmd(rt *toolkit.Runtime, version string, exts []Extension) *cobra.Comm
 			}
 
 			names := make([]string, 0, len(exts))
+			var pages []ui.Page
 			for _, ext := range exts {
 				names = append(names, ext.Name())
+				provider, ok := ext.(PageProvider)
+				if !ok {
+					continue
+				}
+				for _, p := range provider.Pages() {
+					pages = append(pages, ui.Page{Extension: ext.Name(), Path: p.Path, Title: p.Title, Planned: p.Planned, Body: p.Body})
+				}
 			}
 			// The interface first, then the extensions' own routes.
 			pagesMount, err := ui.Mount(ui.Options{
 				Version:    version,
 				Extensions: names,
+				Pages:      pages,
 				Ready:      pool.Ping,
 				Migrations: func(ctx context.Context) (migrations.Status, error) { return migrations.Read(ctx, pool) },
 				Gallery:    cfg.DevGallery,

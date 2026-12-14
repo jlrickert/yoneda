@@ -64,8 +64,28 @@ func TestMigrateUpThenStatus(t *testing.T) {
 	require.Contains(t, out, " 0 pending")
 }
 
-// Rule: on a migrated database serve is ready, serves the web interface,
-// carries the extensions' routes, and
+// Rule: serve refuses to start with an extension's page it cannot give an
+// address.
+func TestServeRefusesAnExtensionPageWithoutAnAddress(t *testing.T) {
+	url := testutil.NewDB(t)
+	_, err := run(t, t.Context(), url, "migrate", "up")
+	require.NoError(t, err)
+	_, err = runWith(t, t.Context(), url, badPageExt{}, "serve", "--addr", "127.0.0.1:0")
+	require.ErrorContains(t, err, "Not/An/Address")
+}
+
+// Rule: serve refuses to start with pages from an extension whose name
+// cannot be part of an address.
+func TestServeRefusesPagesFromAnExtensionWithoutAnAddress(t *testing.T) {
+	url := testutil.NewDB(t)
+	_, err := run(t, t.Context(), url, "migrate", "up")
+	require.NoError(t, err)
+	_, err = runWith(t, t.Context(), url, badNameExt{}, "serve", "--addr", "127.0.0.1:0")
+	require.ErrorContains(t, err, "Not A Name")
+}
+
+// Rule: on a migrated database serve is ready, serves the web interface
+// with the extensions' pages in it, carries the extensions' routes, and
 // drains when its context ends.
 func TestServeMountsExtensionRoutesAndDrains(t *testing.T) {
 	url := testutil.NewDB(t)
@@ -107,11 +127,18 @@ func TestServeMountsExtensionRoutesAndDrains(t *testing.T) {
 	require.Equal(t, http.StatusOK, code)
 	require.Equal(t, "fake route", body)
 
-	// The interface, with the status of this server.
+	// The interface, with the status of this server and the extension's
+	// page in the administration's navigation.
 	code, body = get("/admin")
 	require.Equal(t, http.StatusOK, code)
 	require.Contains(t, body, "<code>test</code>")
 	require.Contains(t, body, `<span class="state ok">ready</span>`)
+	require.Contains(t, body, `<a href="/admin/ext/fake">Fake page</a>`)
+
+	code, body = get("/admin/ext/fake")
+	require.Equal(t, http.StatusOK, code)
+	require.Contains(t, body, "<h1>Fake page</h1>")
+	require.Contains(t, body, "fake page body")
 
 	// The gallery is off unless the server is told to show it.
 	code, _ = get("/admin/components")

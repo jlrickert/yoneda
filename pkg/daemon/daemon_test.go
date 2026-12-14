@@ -3,6 +3,7 @@ package daemon_test
 import (
 	"bytes"
 	"fmt"
+	"html/template"
 	"net/http"
 	"testing"
 
@@ -31,6 +32,29 @@ func (fakeExt) Commands(*toolkit.Runtime) []*cobra.Command {
 		},
 	}}
 }
+
+// Pages makes fakeExt a daemon.PageProvider.
+func (fakeExt) Pages() []daemon.Page {
+	return []daemon.Page{{
+		Title: "Fake page",
+		Body: func(*http.Request) (template.HTML, error) {
+			return `<section class="unit"><div class="unit-body"><p>fake page body</p></div></section>`, nil
+		},
+	}}
+}
+
+// badPageExt is an extension with a page that cannot have an address.
+type badPageExt struct{ fakeExt }
+
+func (badPageExt) Pages() []daemon.Page {
+	return []daemon.Page{{Path: "Not/An/Address", Title: "Bad", Body: fakeExt{}.Pages()[0].Body}}
+}
+
+// badNameExt is an extension with a page and a name that cannot be part of
+// an address.
+type badNameExt struct{ fakeExt }
+
+func (badNameExt) Name() string { return "Not A Name" }
 
 func newRoot(t *testing.T, exts ...daemon.Extension) (*cobra.Command, *bytes.Buffer) {
 	t.Helper()
