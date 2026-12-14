@@ -3,6 +3,8 @@ go = "1.26"
 golangci-lint = "2"
 # Finds functions no program reaches; the dead-code review agent runs it.
 "go:golang.org/x/tools/cmd/deadcode" = "latest"
+# The push gate and its tests read the hook's JSON with it.
+jq = "1"
 
 # Local development defaults; they match compose.yml. Never put real secrets
 # here. A port set in .env needs the URL set there as well: .env is loaded
@@ -43,9 +45,13 @@ run = "scripts/leak-check.sh"
 description = "Fail if a migration that is in a release was edited, renamed or removed, or versions clash"
 run = "scripts/migration-check.sh"
 
+[tasks."test:gate"]
+description = "Test the push gate (scripts/pre-push-gate.sh)"
+run = "scripts/pre-push-gate.test.sh"
+
 [tasks.check]
-description = "Build, lint, unit tests, the leak check and the migration check. CI runs these and the database tests (test:pg)"
-depends = ["build", "lint", "test", "lint:leak", "lint:migrations"]
+description = "Build, lint, unit tests, the push gate's tests, the leak check and the migration check. CI runs these and the database tests (test:pg)"
+depends = ["build", "lint", "test", "test:gate", "lint:leak", "lint:migrations"]
 
 [tasks."db:test:up"]
 description = "Start the throwaway test database"

@@ -23,33 +23,33 @@ These rules are binding for every change, by people and by agents. Setup, tasks,
 ## Workflow
 
 1. Branch from `main`.
-2. Run `mise run check` before committing. It builds, lints, tests, and runs the leak and migration checks. Run `mise run test:pg` too when a change touches the database.
+2. Run `mise run check` before committing. It builds, lints, tests, and runs the gate's tests and the leak and migration checks. Run `mise run test:pg` too when a change touches the database.
 3. Commit with Conventional Commits: `type(scope): summary`, under 72 characters. The changelog is generated from these.
 4. Run `/pre-push` before any `git push`, `gh pr create` or `gh pr merge`. It runs the review agents in `.claude/agents/` and records a pass for HEAD; a hook refuses the push without one. Never write the pass marker outside `/pre-push`, and never work around the hook.
 5. No breaking-change markers (`!` or `BREAKING CHANGE:`) while the project is on v0.x without the maintainer's agreement.
 
 ## Where things live
 
-| Path                         | What                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------ |
-| `cmd/yonedad`                | Daemon entrypoint. A few lines that call `pkg/daemon`.                               |
-| `cmd/yoneda`                 | CLI and stdio MCP server entrypoint. A few lines that call `pkg/client`.             |
-| `pkg/daemon`                 | Assembles yonedad: root command, `serve`, and the `Extension` interface. Public API. |
-| `pkg/client`                 | Assembles the CLI: root command, `mcp`, and the `Extension` interface. Public API.   |
-| `internal/boot`              | Process setup both binaries share: runtime, logger, signals.                         |
-| `internal/config`            | Environment configuration (`YONEDA_*`).                                              |
-| `internal/server`            | HTTP handler (chi): `/healthz`, `/readyz`. Surfaces mount here.                      |
-| `internal/db`                | Opens the PostgreSQL pool.                                                           |
-| `internal/migrations`        | Embedded goose migrations (`sql/`). The core owns schema `yoneda`.                   |
-| `internal/testutil`          | Test helpers: a PostgreSQL database per test (`NewDB`, `NewPool`).                   |
-| `docs`                       | User-facing documentation only.                                                      |
-| `scripts/leak-check.sh`      | The leak check behind `mise run lint:leak`.                                          |
-| `scripts/migration-check.sh` | The released-migration check behind `mise run lint:migrations`.                      |
-| `scripts/devseed`            | Seeds the development stack's fixtures (`solo`, `team`, `full`). Never released.     |
-| `scripts/stack-fresh.sh`     | Starts the stack over on a new database with a fixture (`mise run stack:<fixture>`). |
-| `scripts/pre-push-gate.sh`   | The hook that refuses a push without a `/pre-push` pass for HEAD.                    |
-| `compose.yml`                | The development stack and the test database.                                         |
-| `.claude/`                   | Pre-push review agents, the `/pre-push` skill, and the hook settings.                |
+| Path                         | What                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------ |
+| `cmd/yonedad`                | Daemon entrypoint. A few lines that call `pkg/daemon`.                                     |
+| `cmd/yoneda`                 | CLI and stdio MCP server entrypoint. A few lines that call `pkg/client`.                   |
+| `pkg/daemon`                 | Assembles yonedad: root command, `serve`, and the `Extension` interface. Public API.       |
+| `pkg/client`                 | Assembles the CLI: root command, `mcp`, and the `Extension` interface. Public API.         |
+| `internal/boot`              | Process setup both binaries share: runtime, logger, signals.                               |
+| `internal/config`            | Environment configuration (`YONEDA_*`).                                                    |
+| `internal/server`            | HTTP handler (chi): `/healthz`, `/readyz`. Surfaces mount here.                            |
+| `internal/db`                | Opens the PostgreSQL pool.                                                                 |
+| `internal/migrations`        | Embedded goose migrations (`sql/`). The core owns schema `yoneda`.                         |
+| `internal/testutil`          | Test helpers: a PostgreSQL database per test (`NewDB`, `NewPool`).                         |
+| `docs`                       | User-facing documentation only.                                                            |
+| `scripts/leak-check.sh`      | The leak check behind `mise run lint:leak`.                                                |
+| `scripts/migration-check.sh` | The released-migration check behind `mise run lint:migrations`.                            |
+| `scripts/devseed`            | Seeds the development stack's fixtures (`solo`, `team`, `full`). Never released.           |
+| `scripts/stack-fresh.sh`     | Starts the stack over on a new database with a fixture (`mise run stack:<fixture>`).       |
+| `scripts/pre-push-gate.sh`   | The hook that refuses a push without a `/pre-push` pass for HEAD. Its tests sit beside it. |
+| `compose.yml`                | The development stack and the test database.                                               |
+| `.claude/`                   | Pre-push review agents, the `/pre-push` skill, and the hook settings.                      |
 
 ## Conventions
 
