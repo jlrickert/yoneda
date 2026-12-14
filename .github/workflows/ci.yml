@@ -40,5 +40,6 @@ jobs:
         with:
           version: v2.15
       - run: go test -race ./...
+      - run: scripts/pre-push-gate.test.sh
       - run: scripts/leak-check.sh
       - run: scripts/migration-check.sh

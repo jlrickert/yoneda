@@ -4,7 +4,7 @@ This guide gets you from a fresh clone to a change that is ready for review. The
 
 ## Set up
 
-You need [mise](https://mise.jdx.dev). It installs the Go, golangci-lint and deadcode this repository uses, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests and the development stack run in containers.
+You need [mise](https://mise.jdx.dev). It installs the Go, golangci-lint, deadcode and jq this repository uses, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests and the development stack run in containers.
 
 ```sh
 git clone https://github.com/jlrickert/yoneda.git
@@ -26,7 +26,8 @@ If `mise run check` passes, you are set up.
 | `mise run lint`            | Runs `go vet` and golangci-lint.                                                                                    |
 | `mise run lint:leak`       | Fails if a tracked file contains private details or key material.                                                   |
 | `mise run lint:migrations` | Fails if a released migration was changed, two share a version, or a new one is numbered below a released one.      |
-| `mise run check`           | Build, lint, unit tests, and both checks. CI runs the same, plus the database tests.                                |
+| `mise run test:gate`       | Tests the push gate, `scripts/pre-push-gate.sh`.                                                                    |
+| `mise run check`           | Build, lint, unit tests, the gate's tests, and both checks. CI runs the same, plus the database tests.              |
 | `mise run stack`           | Runs PostgreSQL, the migrations and `yonedad` in containers on `127.0.0.1:8090`, and seeds the fixture seeded last. |
 | `mise run stack:solo`      | Starts the stack over with a new database, seeded with the fixture `solo`. Also `stack:team` and `stack:full`.      |
 | `mise run stack:logs`      | Follows the containerized `yonedad`'s logs.                                                                         |
@@ -79,7 +80,7 @@ Migrations are goose SQL files in `internal/migrations/sql/`, embedded in the bi
 
 `/pre-push` is a Claude Code skill in this repository. It runs `mise run check`, then a set of review agents in `.claude/agents/` in parallel, each looking at one thing in the commits your branch adds: whether the history should be tidied, dead code, released migrations, docs that no longer match, the `pkg/` API, the rules in AGENTS.md, test quality, how many round trips a task takes (APIs are shaped around workflows, not data), and whether a REST API change respects which endpoints are stable (every REST endpoint is unstable unless an ADR declares it stable). When none of them fails, it records a pass for that commit.
 
-A hook in `.claude/settings.json` stops Claude Code from running `git push`, `gh pr create` or `gh pr merge` until a pass is recorded for HEAD. It does not stop a push you make yourself from a terminal, and it judges by HEAD even when you push some other branch.
+A hook in `.claude/settings.json` stops Claude Code from running `git push`, `gh pr create` or `gh pr merge` until a pass is recorded for HEAD. It judges the repository the command acts on, so a session opened here can push another repository on that one's own review, and a repository with no `/pre-push` skill is not gated. It judges by HEAD even when you push some other branch. It does not stop a push you make yourself from a terminal.
 
 ## The leak check
 
