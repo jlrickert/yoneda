@@ -4,7 +4,7 @@ This guide gets you from a fresh clone to a change that is ready for review. The
 
 ## Set up
 
-You need [mise](https://mise.jdx.dev). It installs the Go and golangci-lint this repository uses, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests run in a container.
+You need [mise](https://mise.jdx.dev). It installs the Go and golangci-lint this repository uses, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests and the development stack run in containers.
 
 ```sh
 git clone https://github.com/jlrickert/yoneda.git
@@ -27,9 +27,12 @@ If `mise run check` passes, you are set up.
 | `mise run lint:leak`       | Fails if a tracked file contains private details or key material.                                                   |
 | `mise run lint:migrations` | Fails if a released migration was changed, two share a version, or a new one is numbered below a released one.      |
 | `mise run check`           | Build, lint, unit tests, and both checks. CI runs the same, plus the database tests.                                |
-| `mise run dev`             | Runs `yonedad serve` on `127.0.0.1:8090`. It needs `YONEDA_DATABASE_URL` and applied migrations.                    |
-| `mise run down`            | Stops the test database.                                                                                            |
-| `mise run image`           | Builds the container image with Podman.                                                                             |
+| `mise run stack`           | Runs PostgreSQL, the migrations and `yonedad` in containers on `127.0.0.1:8090`, and seeds the fixture seeded last. |
+| `mise run stack:solo`      | Starts the stack over with a new database, seeded with the fixture `solo`. Also `stack:team` and `stack:full`.      |
+| `mise run stack:logs`      | Follows the containerized `yonedad`'s logs.                                                                         |
+| `mise run down`            | Stops every container of this project. The database is kept.                                                        |
+| `mise run image`           | Builds the container images with Podman.                                                                            |
+| `mise run work <path>`     | Builds against a local checkout of a module, such as cli-toolkit, through a git-ignored `go.work`.                  |
 
 ## Where things are
 
@@ -41,6 +44,7 @@ If `mise run check` passes, you are set up.
 | `pkg/client`              | Assembles `yoneda` and its MCP server. Public API.                   |
 | `internal/`               | Everything else. Not importable from outside this module.            |
 | `internal/migrations/sql` | The database migrations.                                             |
+| `scripts/devseed`         | Seeds the stack's fixtures of made-up data.                          |
 | `docs/`                   | Documentation for people who run yoneda.                             |
 
 ## Making a change
@@ -52,6 +56,18 @@ If `mise run check` passes, you are set up.
 5. Open a pull request against `main`.
 
 A change to an exported name or signature in `pkg/` is a breaking change for anyone who builds on yoneda. Raise it in an issue before you write it.
+
+## The development stack
+
+`mise run stack` builds the images and runs everything in containers: PostgreSQL, a container that applies the migrations, and `yonedad`. Then it seeds a fixture: made-up data to try yoneda against. `mise run stack:<fixture>` deletes the stack's database, starts over and seeds the fixture named. After that, `mise run stack` seeds the same fixture again.
+
+| Fixture | What it seeds                                       |
+| ------- | --------------------------------------------------- |
+| `solo`  | You alone. The default.                             |
+| `team`  | You and made-up people sharing skills. Nothing yet. |
+| `full`  | Every fixture together. Nothing yet.                |
+
+The fixtures are the table in `scripts/devseed/main.go`. When you build a memory feature, add its made-up data to the fixtures it belongs in. Ports and the default fixture can be changed in a `.env`: see `.env.example`.
 
 ## Migrations
 
