@@ -4,7 +4,7 @@ This guide gets you from a fresh clone to a change that is ready for review. The
 
 ## Set up
 
-You need [mise](https://mise.jdx.dev). It installs the pinned Go and golangci-lint versions for this repository, so you don't need them installed globally. [Podman](https://podman.io) is needed only to build the container image.
+You need [mise](https://mise.jdx.dev). It installs the Go and golangci-lint this repository uses, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests run in a container.
 
 ```sh
 git clone https://github.com/jlrickert/yoneda.git
@@ -17,36 +17,45 @@ If `mise run check` passes, you are set up.
 
 ## Everyday tasks
 
-| Command              | What it does                                                         |
-| -------------------- | -------------------------------------------------------------------- |
-| `mise run build`     | Builds `./bin/yonedad` and `./bin/yoneda`.                           |
-| `mise run test`      | Runs the unit tests with the race detector.                          |
-| `mise run lint`      | Runs `go vet` and golangci-lint.                                     |
-| `mise run lint:leak` | Fails if a tracked file contains private details or key material.    |
-| `mise run check`     | All of the above. CI runs the same checks.                           |
-| `mise run dev`       | Runs `yonedad serve` on `127.0.0.1:8090`.                            |
-| `mise run image`     | Builds the container image with Podman.                              |
+| Command                    | What it does                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `mise run build`           | Builds `./bin/yonedad` and `./bin/yoneda`.                                                                          |
+| `mise run test`            | Runs the unit tests with the race detector. Tests that need PostgreSQL skip.                                        |
+| `mise run test:pg`         | Runs every test, against a throwaway PostgreSQL in a container.                                                     |
+| `mise run db:test:up`      | Starts that PostgreSQL on its own. `test:pg` starts it for you.                                                     |
+| `mise run lint`            | Runs `go vet` and golangci-lint.                                                                                    |
+| `mise run lint:leak`       | Fails if a tracked file contains private details or key material.                                                   |
+| `mise run lint:migrations` | Fails if a released migration was changed, two share a version, or a new one is numbered below a released one.      |
+| `mise run check`           | Build, lint, unit tests, and both checks. CI runs the same, plus the database tests.                                |
+| `mise run dev`             | Runs `yonedad serve` on `127.0.0.1:8090`. It needs `YONEDA_DATABASE_URL` and applied migrations.                    |
+| `mise run down`            | Stops the test database.                                                                                            |
+| `mise run image`           | Builds the container image with Podman.                                                                             |
 
 ## Where things are
 
-| Path                   | What                                                                 |
-| ---------------------- | -------------------------------------------------------------------- |
-| `cmd/yonedad`          | The server's entrypoint: a few lines that call `pkg/daemon`.         |
-| `cmd/yoneda`           | The command line's entrypoint: a few lines that call `pkg/client`.   |
-| `pkg/daemon`           | Assembles `yonedad`. Public API: other builds extend it.             |
-| `pkg/client`           | Assembles `yoneda` and its MCP server. Public API.                   |
-| `internal/`            | Everything else. Not importable from outside this module.            |
-| `docs/`                | Documentation for people who run yoneda.                             |
+| Path                      | What                                                                 |
+| ------------------------- | -------------------------------------------------------------------- |
+| `cmd/yonedad`             | The server's entrypoint: a few lines that call `pkg/daemon`.         |
+| `cmd/yoneda`              | The command line's entrypoint: a few lines that call `pkg/client`.   |
+| `pkg/daemon`              | Assembles `yonedad`. Public API: other builds extend it.             |
+| `pkg/client`              | Assembles `yoneda` and its MCP server. Public API.                   |
+| `internal/`               | Everything else. Not importable from outside this module.            |
+| `internal/migrations/sql` | The database migrations.                                             |
+| `docs/`                   | Documentation for people who run yoneda.                             |
 
 ## Making a change
 
 1. Branch from `main`.
 2. Make the change, with tests.
-3. Run `mise run check` until it passes.
+3. Run `mise run check` until it passes, and `mise run test:pg` if you touched anything that uses the database.
 4. Commit with [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, under 72 characters. The changelog is generated from these messages, so write the summary for a reader of the changelog.
 5. Open a pull request against `main`.
 
 A change to an exported name or signature in `pkg/` is a breaking change for anyone who builds on yoneda. Raise it in an issue before you write it.
+
+## Migrations
+
+Migrations are goose SQL files in `internal/migrations/sql/`, embedded in the binary. `yonedad migrate up` applies them, and `yonedad serve` refuses to start while any are pending. A migration that is in a release (a `v*` tag) is never edited, renamed or removed: add a new one. Migrations no release has yet may be edited or folded together. `mise run lint:migrations` enforces this.
 
 ## The leak check
 

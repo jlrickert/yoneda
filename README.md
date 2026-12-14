@@ -24,10 +24,10 @@ go install github.com/jlrickert/yoneda/cmd/yoneda@latest
 
 Yoneda has two programs:
 
-| Program   | What it does                                                                     |
-| --------- | -------------------------------------------------------------------------------- |
-| `yonedad` | The server. `yonedad serve` runs it on `127.0.0.1:8090`.                         |
-| `yoneda`  | The command line. `yoneda mcp` runs the MCP server that an agent connects to. |
+| Program   | What it does                                                                   |
+| --------- | ------------------------------------------------------------------------------ |
+| `yonedad` | The server. `yonedad serve` runs it on `127.0.0.1:8090`, backed by PostgreSQL. |
+| `yoneda`  | The command line. `yoneda mcp` runs the MCP server that an agent connects to.  |
 
 To connect an MCP client such as Claude Code, register `yoneda mcp` as a stdio server:
 

@@ -14,8 +14,13 @@ run = [
 ]
 
 [tasks.test]
-description = "Unit tests"
+description = "Unit tests (PostgreSQL-backed tests skip)"
 run = "go test -race ./..."
+
+[tasks."test:pg"]
+description = "All tests, against the compose test database"
+depends = ["db:test:up"]
+run = 'TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgres://yoneda:yoneda@127.0.0.1:${YONEDA_TEST_DB_PORT:-56533}/yoneda_test?sslmode=disable}" go test -race ./...'
 
 [tasks.lint]
 description = "go vet and golangci-lint"
@@ -25,12 +30,24 @@ run = ["go vet ./...", "golangci-lint run ./..."]
 description = "Fail if private deployment details or secrets appear in tracked files"
 run = "scripts/leak-check.sh"
 
+[tasks."lint:migrations"]
+description = "Fail if a migration that is in a release was edited, renamed or removed, or versions clash"
+run = "scripts/migration-check.sh"
+
 [tasks.check]
-description = "Everything CI runs: build, lint, test, leak check"
-depends = ["build", "lint", "test", "lint:leak"]
+description = "Build, lint, unit tests, the leak check and the migration check. CI runs these and the database tests (test:pg)"
+depends = ["build", "lint", "test", "lint:leak", "lint:migrations"]
+
+[tasks."db:test:up"]
+description = "Start the throwaway test database"
+run = "podman compose --profile test up -d --wait postgres-test"
+
+[tasks.down]
+description = "Stop the test database"
+run = "podman compose --profile test down"
 
 [tasks.dev]
-description = "Run yonedad locally"
+description = "Run yonedad locally (needs a migrated PostgreSQL at YONEDA_DATABASE_URL)"
 run = "go run ./cmd/yonedad serve"
 
 [tasks.image]

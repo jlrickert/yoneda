@@ -12,8 +12,25 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: docker.io/library/postgres:18-alpine
+        env:
+          POSTGRES_USER: yoneda
+          POSTGRES_PASSWORD: yoneda
+          POSTGRES_DB: yoneda_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U yoneda -d yoneda_test"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://yoneda:yoneda@127.0.0.1:5432/yoneda_test?sslmode=disable
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The migration check compares against every release tag.
+          fetch-depth: 0
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
@@ -24,3 +41,4 @@ jobs:
           version: v2.15
       - run: go test -race ./...
       - run: scripts/leak-check.sh
+      - run: scripts/migration-check.sh
