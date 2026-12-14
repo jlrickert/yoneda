@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"net"
 	"net/http"
 	"time"
@@ -143,8 +144,16 @@ func serveCmd(rt *toolkit.Runtime, version string, exts []Extension) *cobra.Comm
 					pages = append(pages, ui.Page{Extension: ext.Name(), Path: p.Path, Title: p.Title, Planned: p.Planned, Body: p.Body})
 				}
 			}
+			// For development: the interface's files from a directory,
+			// read again on every request.
+			var source fs.FS
+			if cfg.DevUIDir != "" {
+				source = runtimeFS{rt: rt, root: cfg.DevUIDir}
+				log.Warn("serving the web interface's files from a directory, for development", "dir", cfg.DevUIDir)
+			}
 			// The interface first, then the extensions' own routes.
 			pagesMount, err := ui.Mount(ui.Options{
+				Source:     source,
 				Version:    version,
 				Extensions: names,
 				Pages:      pages,
@@ -154,6 +163,9 @@ func serveCmd(rt *toolkit.Runtime, version string, exts []Extension) *cobra.Comm
 				Logger:     log,
 			})
 			if err != nil {
+				if source != nil {
+					return fmt.Errorf("%s=%s does not hold the web interface's files: %w", config.EnvDevUIDir, cfg.DevUIDir, err)
+				}
 				return err
 			}
 			mounts := make([]func(chi.Router), 0, len(exts)+1)

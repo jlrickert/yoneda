@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"net/http"
 )
 
@@ -137,8 +138,8 @@ type templates struct {
 	planned, status, gallery, extension *template.Template
 }
 
-func parseTemplates() (templates, error) {
-	base, err := template.ParseFS(templateFS, "templates/layout.html", "templates/components.html")
+func parseTemplates(files fs.FS) (templates, error) {
+	base, err := template.ParseFS(files, "templates/layout.html", "templates/components.html")
 	if err != nil {
 		return templates{}, fmt.Errorf("ui: parse templates: %w", err)
 	}
@@ -148,7 +149,7 @@ func parseTemplates() (templates, error) {
 	} {
 		set, err := base.Clone()
 		if err == nil {
-			set, err = set.ParseFS(templateFS, "templates/"+name+".html")
+			set, err = set.ParseFS(files, "templates/"+name+".html")
 		}
 		if err != nil {
 			return templates{}, fmt.Errorf("ui: parse the %s page: %w", name, err)
@@ -162,7 +163,18 @@ func parseTemplates() (templates, error) {
 // change, which it puts in place. It is the only place that asks who is
 // asking. A page restored from the browser's history is asked for by htmx
 // and needs the whole of it.
-func (h *handler) show(w http.ResponseWriter, r *http.Request, t *template.Template, v view) {
+func (h *handler) show(w http.ResponseWriter, r *http.Request, pick func(templates) *template.Template, v view) {
+	set := h.t
+	if h.live {
+		// The files may have changed since the last request.
+		var err error
+		if set, err = parseTemplates(h.files); err != nil {
+			h.log.Error("parse templates", "error", err)
+			http.Error(w, "The page's template could not be read. The server's log says why.", http.StatusInternalServerError)
+			return
+		}
+	}
+	t := pick(set)
 	name := "layout"
 	if r.Header.Get("HX-Request") == "true" && r.Header.Get("HX-History-Restore-Request") != "true" {
 		name = "partial"
@@ -188,7 +200,7 @@ func servePlanned(h *handler, p page) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v := h.view(p)
 		v.Data = p.Holds
-		h.show(w, r, h.t.planned, v)
+		h.show(w, r, func(t templates) *template.Template { return t.planned }, v)
 	}
 }
 
@@ -205,7 +217,7 @@ func serveExtension(ext Page) func(h *handler, p page) http.HandlerFunc {
 			}
 			v := h.view(p)
 			v.Data = body
-			h.show(w, r, h.t.extension, v)
+			h.show(w, r, func(t templates) *template.Template { return t.extension }, v)
 		}
 	}
 }

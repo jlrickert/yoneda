@@ -68,7 +68,14 @@ services:
     image: localhost/yoneda:dev
     pull_policy: never
     env_file: *env_file
-    environment: *environment
+    environment:
+      <<: *environment
+      # The interface's templates and static files are read from the
+      # checkout on every request, so a change shows when the page is
+      # loaded again. Set YONEDA_DEV_UI_DIR= in .env to serve the files
+      # built into the image, as a deployment does.
+      YONEDA_DEV_UI_DIR: ${YONEDA_DEV_UI_DIR-/srv/ui}
+    volumes: ["./internal/ui:/srv/ui:ro"]
     ports: ["127.0.0.1:${YONEDA_PORT:-8090}:8090"]
     depends_on:
       postgres:

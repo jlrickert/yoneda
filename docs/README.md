@@ -16,6 +16,7 @@ There is little to document yet. Yoneda is an early scaffold.
 | `YONEDA_LOG_FORMAT`           | text                  | Set to `json` for JSON log lines.                                                       |
 | `YONEDA_LOG_LEVEL`            | info                  | Set to `debug` for debug output.                                                        |
 | `YONEDA_DEV_GALLERY`          | off                   | Set to `1` to show the component gallery at `/admin/components`. For development.       |
+| `YONEDA_DEV_UI_DIR`           | none                  | A directory to read the interface's files from on every request. For development only.  |
 
 Both database URLs contain a password, so each can be given as a file instead: `YONEDA_DATABASE_URL_FILE` or `YONEDA_MIGRATE_DATABASE_URL_FILE` names a file that holds the URL. For each URL, set one form or the other, not both. `yonedad` removes both from its environment once it has read them.
 

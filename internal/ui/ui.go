@@ -24,6 +24,7 @@ import (
 	"embed"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -34,8 +35,11 @@ import (
 	"github.com/jlrickert/yoneda/internal/migrations"
 )
 
-//go:embed templates/*.html
-var templateFS embed.FS
+// embedded holds the templates and the static files, as a release has
+// them.
+//
+//go:embed templates/*.html static
+var embedded embed.FS
 
 const (
 	adminPath = "/admin"
@@ -91,6 +95,11 @@ type Options struct {
 	// Gallery serves the component gallery at GalleryPath, for people
 	// developing the interface.
 	Gallery bool
+	// Source, when it is set, is read on every request in place of the
+	// files embedded in the binary: templates/ and static/ at its root. It
+	// is for people developing the interface, who then see a change to a
+	// template, the stylesheet or a script by loading the page again.
+	Source fs.FS
 	// Logger receives what a page cannot show: why a check failed.
 	Logger *slog.Logger
 	// Now is the clock. Nil means time.Now.
@@ -105,7 +114,11 @@ type handler struct {
 	pages   []page
 	t       templates
 	etags   map[string]string
-	status  statusCache
+	// files is where the templates and the static files are read from.
+	// live says they are read again on every request.
+	files  fs.FS
+	live   bool
+	status statusCache
 }
 
 // Mount returns the function that adds the interface's routes to a router.
@@ -137,15 +150,26 @@ func Mount(opts Options) (func(chi.Router), error) {
 		seen[p.URL()] = true
 	}
 
-	t, err := parseTemplates()
+	h.files = embedded
+	if opts.Source != nil {
+		h.files, h.live = opts.Source, true
+	}
+	// Parsed now even when they are read again on every request, so that a
+	// source that is not the interface's files stops the server here.
+	t, err := parseTemplates(h.files)
 	if err != nil {
 		return nil, err
 	}
 	h.t = t
 	h.pages = h.allPages()
 
+	static, err := h.staticFiles()
+	if err != nil {
+		return nil, fmt.Errorf("ui: read the static files: %w", err)
+	}
+
 	return func(r chi.Router) {
-		r.Get("/static/*", h.staticFiles())
+		r.Get("/static/*", static)
 		r.Get("/", redirect(HomePath))
 		for _, w := range workflows {
 			if w.Home != w.Path {

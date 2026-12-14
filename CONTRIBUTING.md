@@ -33,6 +33,7 @@ If `mise run check` passes, you are set up.
 | `mise run check`           | Build, lint, unit tests, the gate's tests, and both checks. CI runs the same, plus the database and browser tests.  |
 | `mise run stack`           | Runs PostgreSQL, the migrations and `yonedad` in containers on `127.0.0.1:8090`, and seeds the fixture seeded last. |
 | `mise run stack:solo`      | Starts the stack over with a new database, seeded with the fixture `solo`. Also `stack:team` and `stack:full`.      |
+| `mise run ui`              | Runs `yonedad` from source on `127.0.0.1:8089` against the stack's database, for work on the web interface.         |
 | `mise run stack:logs`      | Follows the containerized `yonedad`'s logs.                                                                         |
 | `mise run down`            | Stops every container of this project. The database is kept.                                                        |
 | `mise run image`           | Builds the container images with Podman.                                                                            |
@@ -82,6 +83,8 @@ The fixtures are the table in `scripts/devseed/main.go`. When you build a memory
 `yonedad` serves its own web interface, from `internal/ui`: pages rendered on the server with `html/template`, one hand-written stylesheet, and htmx for moving between pages without loading the shell again. There is no build step. [DESIGN.md](DESIGN.md) says how a page is structured, which components it may use, and how the stylesheet and the templates are written. Read it before you add a page or a component.
 
 `mise run stack` shows the component gallery at `/admin/components`: every component in each of its states. It is the place to look at a change to the stylesheet. A server shows it only when `YONEDA_DEV_GALLERY=1`.
+
+To work on the interface, edit and load the page again. `mise run stack` reads the templates, the stylesheet and the scripts from `internal/ui` on every request, so a change to one of them shows on the next load, with no rebuild. Go code is compiled in: after a change to a `.go` file, use `mise run ui`, which runs `yonedad` from source on `127.0.0.1:8089` with the same live files; stop it and run it again to pick the change up. A template that does not parse answers 500, and the log says why. In the containers, a file saved within a second of the last page load can be missing for a moment, which also answers 500: load the page again. The setting behind this is `YONEDA_DEV_UI_DIR`; a deployment never sets it.
 
 The browser tests in `e2e/` drive the interface in Chromium and Firefox, on a phone's screen and with scripts off, and check every page with axe against WCAG 2.2 A and AA. See [e2e/README.md](e2e/README.md).
 

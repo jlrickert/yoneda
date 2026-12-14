@@ -1,6 +1,9 @@
 package ui
 
-import "net/http"
+import (
+	"html/template"
+	"net/http"
+)
 
 // The component gallery: every component of the interface, in each of its
 // states, on one page. It is the reference for anyone writing a page, an
@@ -33,6 +36,6 @@ func serveGallery(h *handler, p page) http.HandlerFunc {
 			Facts: []fact{{"Namespace", "example"}, {"Updated", "2026-01-05"}, {"Learnings", "12"}},
 		}
 		v.Data = gallerySample
-		h.show(w, r, h.t.gallery, v)
+		h.show(w, r, func(t templates) *template.Template { return t.gallery }, v)
 	}
 }
