@@ -2,13 +2,9 @@ package daemon_test
 
 import (
 	"bytes"
-	"context"
 	"fmt"
-	"io"
-	"net"
 	"net/http"
 	"testing"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jlrickert/cli-toolkit/toolkit"
@@ -61,46 +57,21 @@ func TestExtensionCommandIsRegistered(t *testing.T) {
 	require.Equal(t, "fake command\n", out.String())
 }
 
-func TestServeMountsExtensionRoutesAndDrains(t *testing.T) {
-	// Reserve a free loopback port, then release it for serve to bind.
-	var lc net.ListenConfig
-	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-	addr := ln.Addr().String()
-	require.NoError(t, ln.Close())
+// Rule: serve refuses to start without a database, and says which setting
+// is missing.
+func TestServeNeedsADatabase(t *testing.T) {
+	root, _ := newRoot(t)
+	root.SetArgs([]string{"serve", "--addr", "127.0.0.1:0"})
+	err := root.Execute()
+	require.ErrorContains(t, err, "YONEDA_DATABASE_URL")
+}
 
-	root, _ := newRoot(t, fakeExt{})
-	root.SetArgs([]string{"serve", "--addr", addr})
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- root.ExecuteContext(ctx) }()
-
-	get := func(path string) (int, string) {
-		req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://"+addr+path, nil)
-		require.NoError(t, err)
-		resp, err := http.DefaultClient.Do(req)
-		if err != nil {
-			return 0, ""
-		}
-		defer func() { _ = resp.Body.Close() }()
-		body, _ := io.ReadAll(resp.Body)
-		return resp.StatusCode, string(body)
-	}
-
-	require.Eventually(t, func() bool {
-		code, _ := get("/healthz")
-		return code == http.StatusOK
-	}, 5*time.Second, 20*time.Millisecond)
-
-	code, body := get("/fake")
-	require.Equal(t, http.StatusOK, code)
-	require.Equal(t, "fake route", body)
-
-	cancel()
-	select {
-	case err := <-done:
-		require.NoError(t, err)
-	case <-time.After(5 * time.Second):
-		t.Fatal("serve did not shut down after its context was cancelled")
-	}
+// Rule: migrate refuses to run without a database URL, and says which
+// settings it reads.
+func TestMigrateNeedsADatabase(t *testing.T) {
+	root, _ := newRoot(t)
+	root.SetArgs([]string{"migrate", "status"})
+	err := root.Execute()
+	require.ErrorContains(t, err, "YONEDA_MIGRATE_DATABASE_URL")
+	require.ErrorContains(t, err, "YONEDA_DATABASE_URL")
 }

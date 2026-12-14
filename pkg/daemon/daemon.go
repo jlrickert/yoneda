@@ -23,6 +23,8 @@ import (
 
 	"github.com/jlrickert/yoneda/internal/boot"
 	"github.com/jlrickert/yoneda/internal/config"
+	"github.com/jlrickert/yoneda/internal/db"
+	"github.com/jlrickert/yoneda/internal/migrations"
 	"github.com/jlrickert/yoneda/internal/server"
 )
 
@@ -57,7 +59,7 @@ func NewRootCmd(rt *toolkit.Runtime, version string, exts ...Extension) *cobra.C
 	root.SetOut(streams.Out)
 	root.SetErr(streams.Err)
 
-	root.AddCommand(serveCmd(rt, exts), boot.VersionCmd("yonedad", version))
+	root.AddCommand(serveCmd(rt, exts), migrateCmd(rt), boot.VersionCmd("yonedad", version))
 	for _, ext := range exts {
 		root.AddCommand(ext.Commands(rt)...)
 	}
@@ -78,7 +80,25 @@ func serveCmd(rt *toolkit.Runtime, exts []Extension) *cobra.Command {
 			if addr != "" {
 				cfg.Listen = addr
 			}
+			if cfg.DatabaseURL.Empty() {
+				return fmt.Errorf("set %s (or %s_FILE): yonedad needs a PostgreSQL database", config.EnvDatabaseURL, config.EnvDatabaseURL)
+			}
 			log := rt.Logger()
+
+			pool, err := db.Open(cmd.Context(), cfg.DatabaseURL.Reveal())
+			if err != nil {
+				return err
+			}
+			// Deferred, so it runs after the HTTP server has drained.
+			defer pool.Close()
+
+			st, err := migrations.Read(cmd.Context(), pool)
+			if err != nil {
+				return err
+			}
+			if st.Pending > 0 {
+				return fmt.Errorf("the database schema is out of date (%d pending): run `yonedad migrate up`", st.Pending)
+			}
 
 			mounts := make([]func(chi.Router), 0, len(exts))
 			names := make([]string, 0, len(exts))
@@ -88,7 +108,11 @@ func serveCmd(rt *toolkit.Runtime, exts []Extension) *cobra.Command {
 			}
 
 			srv := &http.Server{
-				Handler:           server.New(server.Options{Logger: log, Mounts: mounts}),
+				Handler: server.New(server.Options{
+					Logger: log,
+					Ready:  pool.Ping,
+					Mounts: mounts,
+				}),
 				ReadHeaderTimeout: 10 * time.Second,
 			}
 			var lc net.ListenConfig

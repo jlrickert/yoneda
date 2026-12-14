@@ -1,0 +1,24 @@
+# Local development: `podman compose ...` (see the mise.toml tasks).
+#
+#   postgres-test         throwaway database for `mise run test:pg` (profile `test`)
+#
+# The defaults here are throwaway development values for containers bound to
+# loopback. Never reuse them anywhere else.
+name: yoneda
+
+services:
+  # Throwaway server for `mise run test:pg`. Each test creates its own database.
+  postgres-test:
+    profiles: [test]
+    image: docker.io/library/postgres:18-alpine
+    environment:
+      POSTGRES_USER: yoneda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yoneda}
+      POSTGRES_DB: yoneda_test
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+    ports: ["127.0.0.1:${YONEDA_TEST_DB_PORT:-56533}:5432"]
+    tmpfs: [/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yoneda -d yoneda_test"]
+      interval: 2s
+      retries: 30
