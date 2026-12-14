@@ -1,0 +1,5 @@
+{{/* Parts more than one page uses. A page uses these instead of writing
+     their markup again. */}}
+
+{{/* state: a state as words and a dot. Its argument has Text and Class. */}}
+{{define "state"}}<span class="state{{with .Class}} {{.}}{{end}}">{{.Text}}</span>{{end}}

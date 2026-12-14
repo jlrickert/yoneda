@@ -1,0 +1,1220 @@
+/* yoneda's interface. One stylesheet, no build step. DESIGN.md says how it
+ * is put together; /admin/components shows every component when
+ * YONEDA_DEV_GALLERY is on, and a test fails when a class is here and not
+ * there.
+ *
+ * The layers, lowest first. A rule's layer decides what it wins against,
+ * not where it sits in the file.
+ */
+
+@layer tokens, base, layout, components, overrides;
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/static/fonts/instrument-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Commit Mono";
+  src: url("/static/fonts/commit-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Commit Mono";
+  src: url("/static/fonts/commit-mono-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Tokens: every size, space and time, then each theme's colors. A color is
+ * light-dark(light, dark). The first theme is the default; scheme.js names
+ * another in data-theme, and light or dark in data-scheme, from what the
+ * browser remembers. A test checks every theme's text against its
+ * surfaces. */
+
+@layer tokens {
+
+:root {
+  color-scheme: light dark;
+
+  --line-strong: color-mix(in oklab, var(--line), var(--ink) 45%);
+  --scrim: light-dark(#16202a99, #000000b3);
+  --shadow: light-dark(#16202a55, #000000a6);
+
+  --sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Commit Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --t-small: 0.75rem;
+  --t-body: 0.875rem;
+  --t-lead: 1rem;
+  --t-title: 1.25rem;
+  --t-display: 1.75rem;
+
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2.5rem;
+
+  --header: 3.25rem;
+  --bar: 3.5rem;
+  --rail: 13.75rem;
+  --detail: 17.5rem;
+  --drawer: min(18rem, 84vw);
+  --prose: 68ch;
+  --form: 24rem;
+  --menu: 16rem;
+  --target: 1.5rem;
+  --radius: 6px;
+  --radius-card: 10px;
+  --pill: 999px;
+  --edge: 3px;
+  --underline: 0.2em;
+  --lift: 0 0.75rem 2rem -0.75rem;
+  --quick: 120ms;
+}
+
+:root[data-scheme="light"] {
+  color-scheme: light;
+}
+
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+}
+
+/* A finger is less exact than a pointer. */
+@media (pointer: coarse) {
+  :root {
+    --target: 2.75rem;
+  }
+}
+
+:root {
+  --surface: light-dark(#faf3ee, #160c10);
+  --surface-raised: light-dark(#ffffff, #221318);
+  --surface-high: light-dark(#f5e5dd, #2e1a22);
+  --line: light-dark(#e5d2c8, #3d232c);
+  --ink: light-dark(#2d1f1f, #f2dfd8);
+  --ink-dim: light-dark(#7a5c5c, #aa8d88);
+  --accent: light-dark(#c9485a, #e47587);
+  --link: light-dark(#a82f47, #f4a0ab);
+  --action-ink: light-dark(#ffffff, #160c10);
+  --ok: light-dark(#467954, #7bc58a);
+  --warn: light-dark(#9e6018, #e6b35a);
+  --err: light-dark(#b23a4c, #e66878);
+}
+
+:root[data-theme="synapse"] {
+  --surface: light-dark(#f4f6fa, #0a0e1a);
+  --surface-raised: light-dark(#ffffff, #131a2e);
+  --surface-high: light-dark(#eceef6, #1c2540);
+  --line: light-dark(#d9dce8, #243154);
+  --ink: light-dark(#0f172a, #e2e8f0);
+  --ink-dim: light-dark(#5c677c, #94a3b8);
+  --accent: light-dark(#7c3aed, #a78bfa);
+  --link: light-dark(#6d28d9, #f472b6);
+  --action-ink: light-dark(#ffffff, #0a0e1a);
+  --ok: light-dark(#048059, #34d399);
+  --warn: light-dark(#a06119, #e6b35a);
+  --err: light-dark(#d82525, #f87171);
+}
+
+:root[data-theme="gyrus"] {
+  --surface: light-dark(#fbf6f2, #1c1418);
+  --surface-raised: light-dark(#ffffff, #281e25);
+  --surface-high: light-dark(#f1e5df, #382934);
+  --line: light-dark(#e0cfc9, #443340);
+  --ink: light-dark(#2c1f26, #f5e6e0);
+  --ink-dim: light-dark(#6b5560, #b59ca3);
+  --accent: light-dark(#b85a77, #da8da1);
+  --link: light-dark(#8a3a57, #eda5b5);
+  --action-ink: light-dark(#ffffff, #1c1418);
+  --ok: light-dark(#51795b, #7fbe8e);
+  --warn: light-dark(#a16219, #e6b35a);
+  --err: light-dark(#a8425a, #e07590);
+}
+
+:root[data-theme="dendrite"] {
+  --surface: light-dark(#f5f1e8, #0f1612);
+  --surface-raised: light-dark(#ffffff, #1a2520);
+  --surface-high: light-dark(#ece5d6, #25342c);
+  --line: light-dark(#d7cdb8, #324438);
+  --ink: light-dark(#1f2520, #dce8dd);
+  --ink-dim: light-dark(#5d695e, #93a99b);
+  --accent: light-dark(#2d4a35, #5ddfa8);
+  --link: light-dark(#1f6b4d, #7be5b3);
+  --action-ink: light-dark(#ffffff, #0f1612);
+  --ok: light-dark(#317a57, #5ddfa8);
+  --warn: light-dark(#9c5f18, #e6b35a);
+  --err: light-dark(#b04a3d, #e08770);
+}
+
+:root[data-theme="myelin"] {
+  --surface: light-dark(#f8f4ea, #14130e);
+  --surface-raised: light-dark(#ffffff, #1f1d14);
+  --surface-high: light-dark(#f0e7d0, #2c291e);
+  --line: light-dark(#dcceaa, #3a3527);
+  --ink: light-dark(#2a2418, #ede6d0);
+  --ink-dim: light-dark(#6b6149, #a89f84);
+  --accent: light-dark(#b8893a, #d9a55a);
+  --link: light-dark(#8b6422, #e8bd78);
+  --action-ink: light-dark(#ffffff, #14130e);
+  --ok: light-dark(#5c7740, #a8c77a);
+  --warn: light-dark(#9e6018, #e6b35a);
+  --err: light-dark(#b05434, #e08a6a);
+}
+
+:root[data-theme="limbic"] {
+  --surface: light-dark(#f8f3fa, #150e1f);
+  --surface-raised: light-dark(#ffffff, #21172e);
+  --surface-high: light-dark(#efe6f2, #2d2042);
+  --line: light-dark(#ddd0e2, #3d2d55);
+  --ink: light-dark(#221530, #ebe0f0);
+  --ink-dim: light-dark(#6b5680, #a88fbf);
+  --accent: light-dark(#6e3b8c, #b58ad9);
+  --link: light-dark(#5a2c7a, #c9a3e8);
+  --action-ink: light-dark(#ffffff, #150e1f);
+  --ok: light-dark(#4e785d, #88d4a0);
+  --warn: light-dark(#9e6018, #e6b35a);
+  --err: light-dark(#b53d6f, #f177ab);
+}
+
+:root[data-theme="caldera"] {
+  --surface: light-dark(#f5f0e8, #0e0f12);
+  --surface-raised: light-dark(#ffffff, #1a1c21);
+  --surface-high: light-dark(#ece4d5, #262931);
+  --line: light-dark(#d9cfbc, #2f333c);
+  --ink: light-dark(#1a1c21, #ece6dd);
+  --ink-dim: light-dark(#6b6457, #9a9389);
+  --accent: light-dark(#c24617, #e2552b);
+  --link: light-dark(#a33a0f, #f2a65a);
+  --action-ink: light-dark(#ffffff, #0e0f12);
+  --ok: light-dark(#50754d, #6b9f71);
+  --warn: light-dark(#9b5e18, #e6b35a);
+  --err: light-dark(#b23b22, #d26352);
+}
+
+:root[data-theme="topofold"] {
+  --surface: light-dark(#f7f2e8, #14201a);
+  --surface-raised: light-dark(#fbf8f2, #1b2a22);
+  --surface-high: light-dark(#efe7d4, #25382d);
+  --line: light-dark(#d9d2c2, #324638);
+  --ink: light-dark(#1f2a24, #e8e2d2);
+  --ink-dim: light-dark(#58675e, #95a599);
+  --accent: light-dark(#2d5a3e, #6baa7a);
+  --link: light-dark(#2d5a3e, #95c7a1);
+  --action-ink: light-dark(#ffffff, #14201a);
+  --ok: light-dark(#3f7a4f, #6baa7a);
+  --warn: light-dark(#9c5f18, #e6b35a);
+  --err: light-dark(#a93a28, #e08a6a);
+}
+
+:root[data-theme="kanagawa-wave"] {
+  --surface: light-dark(#f2ecbc, #1f1f28);
+  --surface-raised: light-dark(#e7dba0, #2a2a37);
+  --surface-high: light-dark(#e4d794, #363646);
+  --line: light-dark(#716e61, #54546d);
+  --ink: light-dark(#505060, #dcd7ba);
+  --ink-dim: light-dark(#43436c, #c8c093);
+  --accent: light-dark(#624c83, #957fb8);
+  --link: light-dark(#455e8c, #7e9cd8);
+  --action-ink: light-dark(#ffffff, #1f1f28);
+  --ok: light-dark(#52653a, #98bb6c);
+  --warn: light-dark(#885315, #e6b35a);
+  --err: light-dark(#ba1d1d, #ef6868);
+}
+
+:root[data-theme="kanagawa-dragon"] {
+  --surface: light-dark(#f2ecbc, #181616);
+  --surface-raised: light-dark(#e7dba0, #282727);
+  --surface-high: light-dark(#e4d794, #393836);
+  --line: light-dark(#716e61, #54546d);
+  --ink: light-dark(#505060, #c5c9c5);
+  --ink-dim: light-dark(#43436c, #c8c093);
+  --accent: light-dark(#624c83, #8992a7);
+  --link: light-dark(#455e8c, #8ba4b0);
+  --action-ink: light-dark(#ffffff, #181616);
+  --ok: light-dark(#52653a, #98bb6c);
+  --warn: light-dark(#885315, #e6b35a);
+  --err: light-dark(#ba1d1d, #ee5f5f);
+}
+
+[data-scheme="light"] {
+  color-scheme: light;
+}
+
+[data-scheme="dark"] {
+  color-scheme: dark;
+}
+
+
+}
+
+@layer base {
+  html {
+    box-sizing: border-box;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-block-start: var(--header);
+  }
+
+  :where(html) :where(*, ::before, ::after) {
+    box-sizing: inherit;
+  }
+
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    background: var(--surface);
+    color: var(--ink);
+    font: var(--t-body) / 1.5 var(--sans);
+    overflow-wrap: break-word;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: var(--t-display);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--t-body);
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 var(--s3);
+    max-inline-size: var(--prose);
+  }
+
+  a {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    text-underline-offset: var(--underline);
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  code,
+  pre {
+    font-family: var(--mono);
+    font-size: 0.93em;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    inline-size: 100%;
+    min-block-size: var(--target);
+    padding: var(--s2);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+  }
+
+  :where(input[type="checkbox"], input[type="radio"]) {
+    accent-color: var(--accent);
+  }
+
+  input:user-invalid {
+    border-color: var(--err);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  form,
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* Layout: the shell every page is drawn in. A header across the top; under
+ * it the workflow's rail, the page, and the page's own rail when it has
+ * one. Under 48rem the rails are drawers and a bar along the bottom holds
+ * the workflows. */
+
+@layer layout {
+  .shell {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr) var(--detail);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      "header header header"
+      "rail main detail";
+    min-block-size: 100dvh;
+
+    /* A page with nothing to say beside itself gives main the room. */
+    &:has(> .detail:empty) {
+      grid-template-columns: var(--rail) minmax(0, 1fr);
+      grid-template-areas:
+        "header header"
+        "rail main";
+    }
+
+    > main {
+      grid-area: main;
+      min-inline-size: 0;
+      padding-block-end: var(--s6);
+
+      &:focus {
+        outline: 0;
+      }
+    }
+  }
+
+  .header {
+    grid-area: header;
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    min-block-size: var(--header);
+    padding-inline: var(--s4);
+    background: var(--surface-raised);
+    border-block-end: 1px solid var(--line);
+  }
+
+  .header-tabs {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  /* The rails' only controls, at the header's two ends. They are links to
+   * the rails, so they work with scripts off; rails.js turns the rails
+   * into drawers. On a wide screen the rails are always there. */
+  .header-toggle {
+    display: none;
+    align-items: center;
+    min-block-size: var(--target);
+    padding: var(--s1) var(--s2);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-size: var(--t-small);
+    text-decoration: none;
+
+    &[aria-expanded="true"] {
+      background: var(--surface-high);
+      border-color: var(--accent);
+    }
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-block-size: var(--target);
+    color: var(--ink);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .rail {
+    --rail-surface: var(--surface);
+
+    grid-area: rail;
+    position: sticky;
+    inset-block-start: var(--header);
+    align-self: start;
+    block-size: calc(100dvh - var(--header));
+    padding: var(--s4) var(--s3);
+    overflow-y: auto;
+    background: var(--rail-surface);
+    border-inline-end: 1px solid var(--line);
+
+    &.detail {
+      grid-area: detail;
+      border-inline-end: 0;
+      border-inline-start: 1px solid var(--line);
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    /* Open as a drawer: over the page, from its own edge. */
+    &:popover-open {
+      --rail-surface: var(--surface-raised);
+
+      position: fixed;
+      inset: 0 auto 0 0;
+      inline-size: var(--drawer);
+      block-size: 100dvh;
+      max-block-size: none;
+      margin: 0;
+      padding-block-end: calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+      border: 0;
+      border-inline-end: 1px solid var(--line);
+      box-shadow: var(--lift) var(--shadow);
+      color: var(--ink);
+
+      &.detail {
+        inset: 0 0 0 auto;
+        border-inline-end: 0;
+        border-inline-start: 1px solid var(--line);
+      }
+    }
+
+    &::backdrop {
+      background: var(--scrim);
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s2);
+      min-block-size: var(--target);
+      padding: var(--s1) var(--s2);
+      border-radius: var(--radius);
+      color: var(--ink);
+      text-decoration: none;
+
+      &:hover {
+        background: var(--surface-high);
+      }
+
+      &[aria-current] {
+        background: var(--surface-high);
+        font-weight: 600;
+      }
+    }
+  }
+
+  /* One group in a rail: a small heading over its rows, or over a line
+   * saying what will be listed there. */
+  .rail-section {
+    margin-block-end: var(--s5);
+
+    > h2 {
+      padding: 0 var(--s2) var(--s1);
+      font-size: var(--t-small);
+      font-weight: 400;
+      color: var(--ink-dim);
+    }
+
+    /* In the page's rail the heading is the title of what it describes. */
+    .detail > & > h2 {
+      font-size: var(--t-lead);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    > p {
+      margin: 0;
+      padding-inline: var(--s2);
+    }
+  }
+
+  .rail-foot {
+    padding-inline: var(--s2);
+  }
+
+  /* The way out of a drawer, from inside it. A sidebar has none. */
+  .rail-close {
+    display: none;
+    align-items: center;
+    min-block-size: var(--target);
+    margin-block-end: var(--s3);
+    padding-inline: var(--s2);
+    font-size: var(--t-small);
+
+    .rail:popover-open & {
+      display: inline-flex;
+    }
+  }
+
+  /* Where the page is, leading the main column. */
+  .location {
+    padding: var(--s4) var(--s5) 0;
+    font-family: var(--mono);
+    font-size: var(--t-small);
+    color: var(--ink-dim);
+
+    ol {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--s1) var(--s2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li + li::before {
+      content: "/";
+      margin-inline-end: var(--s2);
+    }
+
+    [aria-current] {
+      color: var(--ink);
+      font-weight: 700;
+    }
+  }
+
+  /* The workflows, along the bottom of a phone. */
+  .bottom-bar {
+    display: none;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+    background: var(--surface-raised);
+    border-block-start: 1px solid var(--line);
+
+    a {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--bar);
+      color: var(--ink-dim);
+      text-decoration: none;
+
+      &[aria-current] {
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: inset 0 var(--edge) 0 var(--accent);
+      }
+    }
+  }
+
+  @media (max-width: 48rem) {
+    .shell,
+    .shell:has(> .detail:empty) {
+      grid-template-columns: minmax(0, 1fr);
+      /* Main takes what a short page leaves; the header never grows. */
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-areas:
+        "header"
+        "main"
+        "rail"
+        "detail";
+      padding-block-end: calc(var(--bar) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .header {
+      flex-wrap: wrap;
+      align-content: start;
+      gap: var(--s1) var(--s2);
+      min-block-size: 0;
+      padding-block: var(--s2) 0;
+      padding-inline: var(--s3);
+    }
+
+    /* Only the mark: the name is still the link's, for a screen reader. */
+    .brand > span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .header > .button {
+      margin-inline-start: auto;
+    }
+
+    /* The workflow's tabs drop to a row of their own, which scrolls. The
+     * page's toggle sits at that row's end, so the first row fits a
+     * narrow phone. */
+    .header-tabs {
+      order: 1;
+      flex: 1 1 calc(100% - 2 * var(--s6));
+    }
+
+    .header-toggle.end {
+      order: 2;
+      margin-block-end: var(--s1);
+    }
+
+    .header-toggle {
+      display: inline-flex;
+    }
+
+    .shell:has(> .detail:empty) .header-toggle.end {
+      display: none;
+    }
+
+    /* With scripts off the rails are not drawers: they follow the page,
+     * and the header's toggles are links to them. */
+    .rail:not(:popover-open) {
+      position: static;
+      block-size: auto;
+      border-inline: 0;
+      border-block-start: 1px solid var(--line);
+    }
+
+    .location {
+      padding-inline: var(--s4);
+    }
+
+    .bottom-bar {
+      display: flex;
+    }
+
+    html {
+      scroll-padding-block-end: calc(var(--bar) + env(safe-area-inset-bottom, 0px));
+    }
+  }
+}
+
+/* Components, in alphabetical order. A component is one class. A part is
+ * <component>-<part>, or an element inside it. A variant is a second class,
+ * styled only together with its component. State is an attribute. What a
+ * variant or a state may change is a custom property the component
+ * declares on its root. */
+
+@layer components {
+  .button {
+    --button-fill: var(--link);
+    --button-ink: var(--action-ink);
+    --button-line: var(--link);
+    --button-weight: 600;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--target);
+    padding: var(--s2) var(--s4);
+    background: var(--button-fill);
+    color: var(--button-ink);
+    border: 1px solid var(--button-line);
+    border-radius: var(--radius);
+    font-weight: var(--button-weight);
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      --button-fill: color-mix(in oklab, var(--link), var(--ink) 18%);
+      --button-line: color-mix(in oklab, var(--link), var(--ink) 18%);
+    }
+
+    &.danger {
+      --button-fill: var(--err);
+      --button-line: var(--err);
+    }
+
+    &.quiet {
+      --button-fill: transparent;
+      --button-ink: var(--ink);
+      --button-line: var(--line-strong);
+      --button-weight: 400;
+
+      &:hover:not(:disabled) {
+        --button-fill: var(--surface-high);
+        --button-line: var(--accent);
+      }
+
+      &.danger {
+        --button-ink: var(--err);
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .count {
+    padding: 0 var(--s2);
+    border: 1px solid var(--line);
+    border-radius: var(--pill);
+    font-family: var(--mono);
+    font-size: var(--t-small);
+    font-weight: 400;
+    color: var(--ink-dim);
+  }
+
+  .empty {
+    margin: 0;
+    color: var(--ink-dim);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--s1) var(--s5);
+
+    dt {
+      color: var(--ink-dim);
+    }
+
+    dd {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .field {
+    display: grid;
+    gap: var(--s1);
+    inline-size: 100%;
+
+    label {
+      font-weight: 600;
+    }
+
+    &.check {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      min-block-size: var(--target);
+
+      label {
+        font-weight: 400;
+      }
+    }
+  }
+
+  .flash {
+    --flash-edge: var(--line-strong);
+
+    max-inline-size: none;
+    margin: 0 0 var(--s4);
+    padding: var(--s2) var(--s3);
+    background: var(--surface-high);
+    border: 1px solid var(--line);
+    border-inline-start: var(--edge) solid var(--flash-edge);
+    border-radius: var(--radius);
+
+    &.ok {
+      --flash-edge: var(--ok);
+    }
+
+    &.warn {
+      --flash-edge: var(--warn);
+    }
+
+    &.err {
+      --flash-edge: var(--err);
+    }
+  }
+
+  .hint {
+    max-inline-size: var(--prose);
+    margin: 0;
+    font-size: var(--t-small);
+    color: var(--ink-dim);
+  }
+
+  .link {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    text-underline-offset: var(--underline);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+
+    &.danger {
+      color: var(--err);
+    }
+  }
+
+  /* menu: a short list that opens over the page from a button in the
+   * header, as a popover. */
+  .menu {
+    --menu-edge: var(--s4);
+
+    position: fixed;
+    inset: calc(var(--header) - var(--s1)) auto auto var(--menu-edge);
+    inline-size: var(--menu);
+    max-inline-size: calc(100vw - 2 * var(--s4));
+    margin: 0;
+    padding: var(--s2);
+    background: var(--surface-raised);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--lift) var(--shadow);
+
+    &.end {
+      inset-inline: auto var(--menu-edge);
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li a {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--target);
+      padding: var(--s1) var(--s2);
+      border-radius: var(--radius);
+      color: var(--ink);
+      text-decoration: none;
+
+      &:hover {
+        background: var(--surface-high);
+      }
+
+      &[aria-current] {
+        font-weight: 600;
+      }
+    }
+
+    > p {
+      margin: 0;
+      padding: var(--s1) var(--s2);
+    }
+
+    > .field {
+      padding: var(--s1) var(--s2);
+    }
+
+    > hr {
+      margin: var(--s2) 0;
+      border: 0;
+      border-block-start: 1px solid var(--line);
+    }
+  }
+
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s3) var(--s5) var(--s4);
+
+    p {
+      margin: var(--s1) 0 0;
+    }
+  }
+
+  /* planned: a page or a list that has its place and is not built yet. */
+  .planned {
+    font-size: var(--t-small);
+    font-weight: 400;
+    color: var(--ink-dim);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--s3);
+
+    .field {
+      inline-size: auto;
+    }
+  }
+
+  /* scroll: what needs two dimensions scrolls inside itself, never the
+   * page. */
+  .scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+
+  .skip {
+    position: absolute;
+    inset-block-start: var(--s2);
+    inset-inline-start: var(--s2);
+    z-index: 3;
+    padding: var(--s2) var(--s4);
+    background: var(--link);
+    color: var(--action-ink);
+    border-radius: var(--radius);
+    font-weight: 600;
+
+    &:not(:focus) {
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s3);
+    max-inline-size: var(--form);
+  }
+
+  .state {
+    --state-color: transparent;
+    --state-line: var(--ink-dim);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+
+    &::before {
+      content: "";
+      flex: none;
+      inline-size: var(--s2);
+      block-size: var(--s2);
+      background: var(--state-color);
+      border: 1px solid var(--state-line);
+      border-radius: 50%;
+    }
+
+    &.ok {
+      --state-color: var(--ok);
+      --state-line: var(--ok);
+    }
+
+    &.warn {
+      --state-color: var(--warn);
+      --state-line: var(--warn);
+    }
+
+    &.err {
+      --state-color: var(--err);
+      --state-line: var(--err);
+    }
+  }
+
+  /* switcher: the button in the header that names the workspace and opens
+   * the menu of the others. */
+  .switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-block-size: var(--target);
+    max-inline-size: var(--menu);
+    padding: var(--s1) var(--s3);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    cursor: pointer;
+
+    &::after {
+      content: "";
+      border: var(--s1) solid transparent;
+      border-block-start-color: currentColor;
+      border-block-end-width: 0;
+    }
+
+    &:hover {
+      border-color: var(--accent);
+    }
+  }
+
+  /* table: rows with columns. Its cells carry data-label, so that it can
+   * stack into labelled lines when its own room, not the window, is
+   * narrow. */
+  .table {
+    inline-size: 100%;
+    border-collapse: collapse;
+
+    caption {
+      padding-block-end: var(--s2);
+      color: var(--ink-dim);
+      text-align: start;
+    }
+
+    th,
+    td {
+      padding: var(--s2) var(--s3);
+      border-block-end: 1px solid var(--line);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    thead th {
+      font-size: var(--t-small);
+      font-weight: 400;
+      color: var(--ink-dim);
+    }
+
+    tbody th {
+      font-weight: 600;
+    }
+
+    tbody tr:last-child > * {
+      border-block-end: 0;
+    }
+
+    &.nowrap td {
+      white-space: nowrap;
+    }
+  }
+
+  @container (inline-size < 34rem) {
+    .table.collapse {
+      &,
+      tbody,
+      tr,
+      th,
+      td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        padding-block: var(--s2);
+        border-block-end: 1px solid var(--line);
+      }
+
+      tbody tr:last-child {
+        border-block-end: 0;
+      }
+
+      th,
+      td {
+        padding: var(--s1) 0;
+        border: 0;
+      }
+
+      td[data-label]::before {
+        content: attr(data-label) ": ";
+        color: var(--ink-dim);
+      }
+    }
+  }
+
+  /* tabs: the pages of a workflow, in the header. */
+  .tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    ul {
+      display: flex;
+      gap: var(--s1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target);
+      padding: var(--s1) var(--s3);
+      border-radius: var(--radius);
+      color: var(--ink-dim);
+      text-decoration: none;
+      white-space: nowrap;
+
+      &:hover {
+        background: var(--surface-high);
+        color: var(--ink);
+      }
+
+      &[aria-current] {
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: inset 0 calc(-1 * var(--edge)) 0 var(--accent);
+      }
+    }
+  }
+
+  /* unit: one card of a page. Its label names it; its body is a container,
+   * so what is inside adapts to the card's own width. */
+  .unit {
+    --unit-edge: var(--line);
+
+    margin: 0 var(--s5) var(--s4);
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    border-inline-start-color: var(--unit-edge);
+    border-radius: var(--radius-card);
+
+    &.warn {
+      --unit-edge: var(--warn);
+
+      border-inline-start-width: var(--edge);
+    }
+  }
+
+  .unit-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s1) var(--s3);
+    padding: var(--s3) var(--s4);
+    border-block-end: 1px solid var(--line);
+  }
+
+  .unit-body {
+    min-inline-size: 0;
+    padding: var(--s4);
+    container-type: inline-size;
+
+    > :last-child {
+      margin-block-end: 0;
+    }
+
+    > * + .hint {
+      margin-block-start: var(--s3);
+    }
+  }
+
+  .visually-hidden:not(:focus, :active) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 48rem) {
+    .page-head {
+      padding-inline: var(--s4);
+    }
+
+    .unit {
+      margin-inline: var(--s4);
+    }
+  }
+}

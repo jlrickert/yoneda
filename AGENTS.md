@@ -6,7 +6,7 @@ These rules are binding for every change, by people and by agents. Setup, tasks,
 
 ## Never do this
 
-- **Never add design documents to this repository.** No ADRs, design notes, or planning files. Design decisions are maintained outside the repository by the maintainer, so that each one is written down in exactly one place. `docs/` is user-facing documentation only. If a change needs a design decision, ask the maintainer.
+- **Never add design documents to this repository.** No ADRs, design notes, or planning files. Design decisions are maintained outside the repository by the maintainer, so that each one is written down in exactly one place. `docs/` is user-facing documentation only. If a change needs a design decision, ask the maintainer. The one exception is [DESIGN.md](DESIGN.md): the conventions of the web interface, which must sit beside the code that follows them. It holds conventions only, never why they were chosen and never one page's details.
 - **Never break the `pkg/` API casually.** `pkg/daemon` and `pkg/client` are extension points that downstream builds compile against. Changing an exported name or signature there is a breaking change. Say so in the commit and get the maintainer's agreement first.
 - **Never import `internal/` types into a `pkg/` signature.** A downstream build cannot name them.
 - **Never promise that a REST API is stable without an ADR.** Every REST endpoint is unstable, and may change without notice, until an accepted ADR tagged `api-stable` names it. Changing an endpoint an ADR names stable is a breaking change. User-facing docs label every other endpoint unstable. The health probes (`/healthz`, `/readyz`) are not REST API.
@@ -38,10 +38,12 @@ These rules are binding for every change, by people and by agents. Setup, tasks,
 | `pkg/client`                 | Assembles the CLI: root command, `mcp`, and the `Extension` interface. Public API.         |
 | `internal/boot`              | Process setup both binaries share: runtime, logger, signals.                               |
 | `internal/config`            | Environment configuration (`YONEDA_*`).                                                    |
-| `internal/server`            | HTTP handler (chi): `/healthz`, `/readyz`. Surfaces mount here.                            |
+| `internal/server`            | HTTP handler (chi): `/healthz`, `/readyz`. The interface and the extensions mount here.    |
+| `internal/ui`                | The web interface: the shell, the one list of pages, templates and static files.           |
 | `internal/db`                | Opens the PostgreSQL pool.                                                                 |
 | `internal/migrations`        | Embedded goose migrations (`sql/`). The core owns schema `yoneda`.                         |
 | `internal/testutil`          | Test helpers: a PostgreSQL database per test (`NewDB`, `NewPool`).                         |
+| `DESIGN.md`                  | The web interface's conventions: structure, components, CSS and templates.                 |
 | `docs`                       | User-facing documentation only.                                                            |
 | `scripts/leak-check.sh`      | The leak check behind `mise run lint:leak`.                                                |
 | `scripts/migration-check.sh` | The released-migration check behind `mise run lint:migrations`.                            |
@@ -62,5 +64,6 @@ These rules are binding for every change, by people and by agents. Setup, tasks,
 - yonedad binds loopback by default and speaks plain HTTP. A reverse proxy terminates TLS.
 - Logs go to stderr. `YONEDA_LOG_FORMAT=json` selects JSON lines; `YONEDA_LOG_LEVEL=debug` enables debug output.
 - New code goes under `internal/` unless a downstream build has to import it.
+- The web interface follows [DESIGN.md](DESIGN.md): server-rendered pages that work with scripts off, nothing inline, only the components the gallery shows, and every page in the one list in `internal/ui/pages.go`. There is no sign-in yet, so a page shows nothing private and changes nothing.
 - Container files are named `Containerfile`, build with Podman, and use fully qualified base image names.
 - README.md is for people who use yoneda; CONTRIBUTING.md is for people who develop it. Keep each to its reader.

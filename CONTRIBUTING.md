@@ -45,6 +45,7 @@ If `mise run check` passes, you are set up.
 | `pkg/client`              | Assembles `yoneda` and its MCP server. Public API.                   |
 | `internal/`               | Everything else. Not importable from outside this module.            |
 | `internal/migrations/sql` | The database migrations.                                             |
+| `internal/ui`             | The web interface. Its conventions are in [DESIGN.md](DESIGN.md).    |
 | `scripts/devseed`         | Seeds the stack's fixtures of made-up data.                          |
 | `.claude/`                | The pre-push review agents, the `/pre-push` skill and the push gate. |
 | `docs/`                   | Documentation for people who run yoneda.                             |
@@ -71,6 +72,12 @@ A change to an exported name or signature in `pkg/` is a breaking change for any
 | `full`  | Every fixture together. Nothing yet.                |
 
 The fixtures are the table in `scripts/devseed/main.go`. When you build a memory feature, add its made-up data to the fixtures it belongs in. Ports and the default fixture can be changed in a `.env`: see `.env.example`.
+
+## The web interface
+
+`yonedad` serves its own web interface, from `internal/ui`: pages rendered on the server with `html/template`, one hand-written stylesheet, and htmx for moving between pages without loading the shell again. There is no build step. [DESIGN.md](DESIGN.md) says how a page is structured, which components it may use, and how the stylesheet and the templates are written. Read it before you add a page or a component.
+
+`mise run stack` shows the component gallery at `/admin/components`: every component in each of its states. It is the place to look at a change to the stylesheet. A server shows it only when `YONEDA_DEV_GALLERY=1`.
 
 ## Migrations
 

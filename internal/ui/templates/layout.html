@@ -1,0 +1,175 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"selfRequestsOnly":true,"historyCacheSize":0,"refreshOnHistoryMiss":true}'>
+<title>{{.Title}} - yoneda</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/scheme.js"></script>
+<script src="/static/vendor/htmx.min.js" defer></script>
+<script src="/static/nav.js" type="module"></script>
+<script src="/static/rails.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="shell" hx-boost="true" hx-target="#main" hx-swap="innerHTML show:window:top">
+  <header class="header">
+    <a class="header-toggle" href="#rail" data-drawer-toggle="rail">Sections</a>
+    <a class="brand" href="/"><img src="/static/favicon.svg" width="18" height="18" alt=""><span>yoneda</span></a>
+    <button type="button" class="switcher" popovertarget="workspaces" aria-label="Workspace: {{.Workspace}}">{{.Workspace}}</button>
+    <div class="header-tabs" id="tabs">{{template "tabs" .}}</div>
+    <button type="button" class="button quiet" popovertarget="more">Menu</button>
+    <a class="header-toggle end" href="#detail" data-drawer-toggle="detail">Details</a>
+  </header>
+  <div class="menu" id="workspaces" popover>
+    <nav aria-label="Workspaces">
+      <ul>
+        <li><a href="/" aria-current="true">{{.Workspace}}</a></li>
+      </ul>
+    </nav>
+    <p class="planned">Choosing among workspaces is planned.</p>
+    <hr>
+    <nav aria-label="Workflows">
+      <ul>
+        {{- range .Workflows}}
+        <li><a href="{{.URL}}">{{.Title}}</a></li>
+        {{- end}}
+      </ul>
+    </nav>
+  </div>
+  <div class="menu end" id="more" popover>
+    <div class="field" hidden>
+      <label for="scheme">Appearance</label>
+      <select id="scheme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+    <div class="field" hidden>
+      <label for="theme">Theme</label>
+      <select id="theme">
+        {{- range .Themes}}
+        <option value="{{.Name}}">{{.Title}}</option>
+        {{- end}}
+      </select>
+    </div>
+    <hr>
+    <nav aria-label="More">
+      <ul>
+        {{- range .More}}
+        <li><a href="{{.URL}}">{{.Title}}</a></li>
+        {{- end}}
+      </ul>
+    </nav>
+    <p class="hint">yonedad {{.Version}}</p>
+  </div>
+  <aside class="rail" id="rail" data-drawer aria-label="Sections">{{template "rail" .}}</aside>
+  <main id="main" tabindex="-1">{{template "main" .}}</main>
+  <aside class="rail detail" id="detail" data-drawer aria-label="Details">{{template "detail" .}}</aside>
+  <nav class="bottom-bar" id="bottom-bar" aria-label="Workflows, at the bottom">{{template "bar" .}}</nav>
+</div>
+</body>
+</html>
+{{end}}
+
+{{/* partial: what htmx is sent in place of a whole page once the shell is
+     loaded: the title, the page for the main region, and the parts of the
+     shell that say where the page is, which htmx puts in place by their
+     ids. */}}
+{{define "partial"}}<title>{{.Title}} - yoneda</title>
+{{template "main" .}}
+<div id="tabs" hx-swap-oob="innerHTML">{{template "tabs" .}}</div>
+<aside id="rail" hx-swap-oob="innerHTML">{{template "rail" .}}</aside>
+<aside id="detail" hx-swap-oob="innerHTML">{{template "detail" .}}</aside>
+<nav id="bottom-bar" hx-swap-oob="innerHTML">{{template "bar" .}}</nav>
+{{end}}
+
+{{/* main: where the page is, its heading, then the page's own content. */}}
+{{define "main"}}
+<nav class="location" aria-label="Location">
+  <ol>
+    {{- range .Location}}
+    <li>{{if .URL}}<a href="{{.URL}}">{{.Title}}</a>{{else}}<span aria-current="page">{{.Title}}</span>{{end}}</li>
+    {{- end}}
+  </ol>
+</nav>
+<header class="page-head">
+  <div>
+    <h1>{{.Title}}</h1>
+    {{- if .Planned}}
+    <p class="planned">Planned. This page is not built yet.</p>
+    {{- end}}
+  </div>
+  {{- with .Action}}
+  <a class="button quiet" href="{{.URL}}">{{.Title}}</a>
+  {{- end}}
+</header>
+{{template "content" .}}
+{{end}}
+
+{{/* tabs: the pages of the workflow, in the header. A workflow without
+     tabs has no navigation there at all. */}}
+{{define "tabs"}}
+{{- if .Tabs}}
+<nav class="tabs" aria-label="{{.Workflow}}">
+  <ul>
+    {{- range .Tabs}}
+    <li><a href="{{.URL}}"{{with .Current}} aria-current="{{.}}"{{end}}>{{.Title}}</a></li>
+    {{- end}}
+  </ul>
+</nav>
+{{- end}}
+{{- end}}
+
+{{/* rail: the left rail, which belongs to the workflow. */}}
+{{define "rail"}}
+<a class="rail-close" href="#main">Close</a>
+{{- range .Rail}}
+<section class="rail-section">
+  <h2>{{.Title}}</h2>
+  {{- if .Items}}
+  <nav aria-label="{{.Title}}">
+    <ul>
+      {{- range .Items}}
+      <li><a href="{{.URL}}"{{with .Current}} aria-current="{{.}}"{{end}}>{{.Title}}{{if .Planned}} <span class="planned">planned</span>{{end}}</a></li>
+      {{- end}}
+    </ul>
+  </nav>
+  {{- end}}
+  {{- with .Note}}
+  <p class="planned">{{.}}</p>
+  {{- end}}
+</section>
+{{- end}}
+{{- end}}
+
+{{/* detail: the right rail, which belongs to the page. It is empty, with
+     not even a space in it, when the page has nothing to say there: the
+     stylesheet gives main the room by that. */}}
+{{define "detail"}}
+{{- with .Detail -}}
+<a class="rail-close" href="#main">Close</a>
+<section class="rail-section">
+  <p class="hint">{{.Kind}}</p>
+  <h2>{{.Title}}</h2>
+</section>
+<section class="rail-foot">
+  <dl class="facts">
+    {{- range .Facts}}
+    <dt>{{.Name}}</dt><dd>{{.Value}}</dd>
+    {{- end}}
+  </dl>
+</section>
+{{- end -}}
+{{- end}}
+
+{{/* bar: the workflows, along the bottom of a phone. */}}
+{{define "bar"}}
+{{- range .Workflows}}
+<a href="{{.URL}}"{{with .Current}} aria-current="{{.}}"{{end}}>{{.Title}}</a>
+{{- end}}
+{{- end}}

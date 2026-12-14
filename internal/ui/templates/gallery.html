@@ -1,0 +1,205 @@
+{{define "content"}}
+<section class="unit">
+  <div class="unit-label"><h2>How to read this page</h2></div>
+  <div class="unit-body">
+    <p>Every part a page may be built from, in each of its states. A page uses only what is shown here. The data is made up, and nothing on this page changes anything. Each unit's label names the classes it shows.</p>
+    <p class="hint">The shell around this page is part of it: the <code>header</code> with its <code>header-toggle</code> links, <code>brand</code>, <code>switcher</code>, <code>header-tabs</code> and menus; the <code>rail</code> on the left with its <code>rail-section</code> groups; the <code>location</code> above the heading; the <code>page-head</code>; the <code>rail detail</code> on the right with its <code>rail-foot</code>; and the <code>bottom-bar</code>, which shows on a narrow screen. The <code>skip</code> link shows when the keyboard reaches it: press Tab at the top of the page.</p>
+  </div>
+</section>
+
+<section class="unit" id="unit">
+  <div class="unit-label"><h2>Unit</h2><span class="count">unit, unit-label, unit-body</span></div>
+  <div class="unit-body">
+    <p>A page is a stack of units, each a card. The label along its top names the unit; a <code>count</code> may sit beside it. Content goes in the body, which is a container: what is inside adapts to the unit's own width.</p>
+    <p class="hint">A <code>hint</code> gives a short explanation under a unit's content or a field.</p>
+  </div>
+</section>
+<section class="unit warn">
+  <div class="unit-label"><h2>Unit, warn</h2><span class="count">unit warn</span></div>
+  <div class="unit-body"><p>The edge marks something a person should read before going on. The variant only sets <code>--unit-edge</code>.</p></div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Tabs</h2><span class="count">tabs</span></div>
+  <div class="unit-body">
+    <nav class="tabs" aria-label="Sample tabs">
+      <ul>
+        <li><a href="#unit" aria-current="page">Current</a></li>
+        <li><a href="#unit">Another</a></li>
+        <li><a href="#unit">A third</a></li>
+      </ul>
+    </nav>
+    <p class="hint">A workflow's pages, in the header. The current one carries <code>aria-current</code>; there is no class for it.</p>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Facts</h2><span class="count">facts</span></div>
+  <div class="unit-body">
+    <dl class="facts">
+      <dt>Version</dt><dd><code>1.4.0</code></dd>
+      <dt>Started</dt><dd>2026-01-05 09:30:00 UTC</dd>
+      <dt>Database</dt><dd><span class="state ok">ready</span></dd>
+    </dl>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>State</h2><span class="count">state</span></div>
+  <div class="unit-body">
+    <p class="row">
+      <span class="state">unknown</span>
+      <span class="state ok">ready</span>
+      <span class="state warn">2 pending</span>
+      <span class="state err">not ready</span>
+    </p>
+    <p class="hint">A variant sets <code>--state-color</code> and <code>--state-line</code>.</p>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Flash</h2><span class="count">flash</span></div>
+  <div class="unit-body">
+    <p class="flash">A plain note.</p>
+    <p class="flash ok" role="status">The change was saved.</p>
+    <p class="flash warn">This list changed while you were looking. Read it again before you go on.</p>
+    <p class="flash err" role="alert">That name is taken. Choose another.</p>
+    <p class="hint">A variant sets <code>--flash-edge</code>.</p>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Planned</h2><span class="count">planned</span></div>
+  <div class="unit-body">
+    <p>A rail entry that is not built <span class="planned">planned</span></p>
+    <p class="planned">Planned. This page is not built yet.</p>
+    <p class="hint">A planned page has its heading and one unit that says what it will hold. It never shows made-up data, a table or a form.</p>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Table</h2><span class="count">table, scroll</span></div>
+  <div class="unit-body">
+    <table class="table collapse">
+      <caption>A table marked <code>collapse</code> stacks into labelled lines when its unit is narrow.</caption>
+      <thead>
+        <tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Updated</th><th scope="col">State</th></tr>
+      </thead>
+      <tbody>
+        {{- range .Data.Rows}}
+        <tr>
+          <th scope="row"><code>{{.Name}}</code></th>
+          <td data-label="Kind">{{.Kind}}</td>
+          <td data-label="Updated">{{.Updated}}</td>
+          <td data-label="State">{{template "state" .State}}</td>
+        </tr>
+        {{- end}}
+      </tbody>
+    </table>
+    <div class="scroll" role="region" aria-label="A table that scrolls" tabindex="0">
+      <table class="table nowrap">
+        <caption>A table that needs its columns sits in a <code>scroll</code> region and is marked <code>nowrap</code>.</caption>
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Updated</th><th scope="col">State</th></tr>
+        </thead>
+        <tbody>
+          {{- range .Data.Rows}}
+          <tr>
+            <th scope="row"><code>{{.Name}}</code></th>
+            <td>{{.Kind}}</td>
+            <td>{{.Updated}}</td>
+            <td>{{template "state" .State}}</td>
+          </tr>
+          {{- end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Empty</h2><span class="count">empty</span></div>
+  <div class="unit-body">
+    <p class="empty">Nothing here yet.</p>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Buttons and links</h2><span class="count">button, link</span></div>
+  <div class="unit-body">
+    <p class="row">
+      <button type="button" class="button">Primary</button>
+      <button type="button" class="button quiet">Quiet</button>
+      <button type="button" class="button danger">Danger</button>
+      <button type="button" class="button quiet danger">Quiet danger</button>
+      <button type="button" class="button" disabled>Disabled</button>
+      <a class="button quiet" href="#unit">A link as a button</a>
+    </p>
+    <p class="row">
+      <button type="button" class="link">A button as a link</button>
+      <button type="button" class="link danger">A dangerous one</button>
+    </p>
+    <p class="hint">A page has one primary button. A variant sets <code>--button-fill</code>, <code>--button-ink</code>, <code>--button-line</code> and <code>--button-weight</code>.</p>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Fields and forms</h2><span class="count">field, stack, row</span></div>
+  <div class="unit-body">
+    <form class="stack" method="get" action="#unit">
+      <div class="field">
+        <label for="g-name">Name</label>
+        <input type="text" id="g-name" name="name" autocomplete="off" aria-describedby="g-name-hint">
+        <p class="hint" id="g-name-hint">A hint says what the field takes.</p>
+      </div>
+      <div class="field">
+        <label for="g-kind">Kind</label>
+        <select id="g-kind" name="kind">
+          <option>Skill</option>
+          <option>Flight</option>
+        </select>
+      </div>
+      <div class="field check">
+        <input type="checkbox" id="g-keep" name="keep">
+        <label for="g-keep">Keep it</label>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="g-from">From</label>
+          <input type="text" id="g-from" name="from" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="g-to">To</label>
+          <input type="text" id="g-to" name="to" autocomplete="off">
+        </div>
+      </div>
+    </form>
+    <p class="hint">A <code>stack</code> is a form of one column. A <code>row</code> sets fields or buttons side by side and wraps.</p>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Menu</h2><span class="count">menu</span></div>
+  <div class="unit-body">
+    <p><button type="button" class="button quiet" popovertarget="g-menu">Open a menu</button></p>
+    <div class="menu end" id="g-menu" popover>
+      <nav aria-label="Sample menu">
+        <ul>
+          <li><a href="#unit" aria-current="true">The current one</a></li>
+          <li><a href="#unit">Another</a></li>
+        </ul>
+      </nav>
+      <hr>
+      <p class="hint">A menu is a popover: a press outside it or Escape closes it, with no script.</p>
+    </div>
+    <p class="hint">The header's two menus are this component. <code>end</code> opens it from the header's far end.</p>
+  </div>
+</section>
+
+<section class="unit">
+  <div class="unit-label"><h2>Hidden from sight</h2><span class="count">visually-hidden</span></div>
+  <div class="unit-body">
+    <p>Words only a screen reader needs follow this sentence.<span class="visually-hidden"> These are those words.</span></p>
+  </div>
+</section>
+{{end}}
