@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"fmt"
+	"html/template"
 	"net/http"
 	"sync"
 	"time"
@@ -78,6 +79,6 @@ func serveStatus(h *handler, p page) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v := h.view(p)
 		v.Data = h.readStatus(r.Context())
-		h.show(w, r, h.t.status, v)
+		h.show(w, r, func(t templates) *template.Template { return t.status }, v)
 	}
 }

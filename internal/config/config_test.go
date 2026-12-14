@@ -133,3 +133,17 @@ func TestDevGalleryIsOffUnlessSetToOne(t *testing.T) {
 		require.Equal(t, want, cfg.DevGallery, "YONEDA_DEV_GALLERY=%q", value)
 	}
 }
+
+// Rule: the directory the web interface's files are read from in
+// development comes from YONEDA_DEV_UI_DIR, and is unset by default.
+func TestDevUIDirIsReadAndTrimmed(t *testing.T) {
+	rt := newRuntime(t)
+	cfg, err := config.Load(rt)
+	require.NoError(t, err)
+	require.Empty(t, cfg.DevUIDir)
+
+	require.NoError(t, rt.Set(config.EnvDevUIDir, " internal/ui "))
+	cfg, err = config.Load(rt)
+	require.NoError(t, err)
+	require.Equal(t, "internal/ui", cfg.DevUIDir)
+}

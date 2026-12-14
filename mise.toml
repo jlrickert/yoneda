@@ -105,6 +105,14 @@ run = "scripts/stack-fresh.sh team"
 description = "Start the stack over with a new database (deleting the old one): every fixture together"
 run = "scripts/stack-fresh.sh full"
 
+[tasks.ui]
+description = "Run yonedad from source on 127.0.0.1:8089 against the stack's database, reading the interface's files from internal/ui on every request"
+run = [
+  "podman compose --profile stack up -d --wait postgres",
+  "podman compose --profile stack run --rm migrate",
+  'YONEDA_DEV_UI_DIR=internal/ui YONEDA_DEV_GALLERY=1 go run ./cmd/yonedad serve --addr "127.0.0.1:${YONEDA_UI_PORT:-8089}"',
+]
+
 [tasks."stack:logs"]
 description = "Follow the containerized yonedad's logs"
 run = "podman compose --profile stack logs -f yonedad"

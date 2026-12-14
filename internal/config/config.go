@@ -26,6 +26,10 @@ const (
 	// EnvDevGallery serves the web interface's component gallery when it
 	// is "1". It is for people developing the interface.
 	EnvDevGallery = "YONEDA_DEV_GALLERY"
+	// EnvDevUIDir names a directory to read the web interface's templates
+	// and static files from on every request, in place of the ones
+	// embedded in the binary. It is for people developing the interface.
+	EnvDevUIDir = "YONEDA_DEV_UI_DIR"
 )
 
 // Config is yonedad's runtime configuration.
@@ -34,6 +38,9 @@ type Config struct {
 	Listen string
 	// DevGallery serves the web interface's component gallery.
 	DevGallery bool
+	// DevUIDir is the directory the web interface's files are read from
+	// on every request. Empty means the embedded files.
+	DevUIDir string
 	Database
 }
 
@@ -46,6 +53,7 @@ func Load(rt *toolkit.Runtime) (*Config, error) {
 	return &Config{
 		Listen:     getDefault(rt, EnvListen, DefaultListen),
 		DevGallery: strings.TrimSpace(rt.Get(EnvDevGallery)) == "1",
+		DevUIDir:   strings.TrimSpace(rt.Get(EnvDevUIDir)),
 		Database:   database,
 	}, nil
 }

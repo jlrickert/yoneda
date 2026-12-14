@@ -209,4 +209,5 @@ Under `48rem` the shell is one column.
 2. Add its rules to the `components` layer, in alphabetical order, following the conventions above.
 3. Show it in `templates/gallery.html`, in each variant and state.
 4. Add it to the table in this file.
-5. Run `mise run check` and `mise run test:e2e`. The tests fail when a template uses a class the stylesheet lacks, when the stylesheet has a class the gallery does not show, when a color is not a token, when a property is read that its component does not declare, when anything is inline, or when a theme's contrast is too low.
+5. Look at it in the gallery as you go: with `mise run stack` or `mise run ui`, a change to a template or the stylesheet shows when the page is loaded again.
+6. Run `mise run check` and `mise run test:e2e`. The tests fail when a template uses a class the stylesheet lacks, when the stylesheet has a class the gallery does not show, when a color is not a token, when a property is read that its component does not declare, when anything is inline, or when a theme's contrast is too low.
