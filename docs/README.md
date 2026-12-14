@@ -20,6 +20,10 @@ Both database URLs contain a password, so each can be given as a file instead: `
 
 `yonedad` speaks plain HTTP. Put a reverse proxy in front of it to terminate TLS. `GET /healthz` returns `200 ok` while the process is up. `GET /readyz` returns `200 ready` while it can also reach its database, and `503` otherwise.
 
+## Stability
+
+Yoneda has no stable REST API yet. Any REST endpoint may change without notice until it is explicitly declared stable. The health probes `/healthz` and `/readyz` are not part of the REST API.
+
 ## The database
 
 `yonedad` needs PostgreSQL. It keeps everything in the schema `yoneda`. Before the first start, and after every upgrade, apply the migrations:

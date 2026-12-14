@@ -1,6 +1,8 @@
 [tools]
 go = "1.26"
 golangci-lint = "2"
+# Finds functions no program reaches; the dead-code review agent runs it.
+"go:golang.org/x/tools/cmd/deadcode" = "latest"
 
 # Local development defaults; they match compose.yml. Never put real secrets
 # here. A port set in .env needs the URL set there as well: .env is loaded

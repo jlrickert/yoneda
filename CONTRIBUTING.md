@@ -4,7 +4,7 @@ This guide gets you from a fresh clone to a change that is ready for review. The
 
 ## Set up
 
-You need [mise](https://mise.jdx.dev). It installs the Go and golangci-lint this repository uses, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests and the development stack run in containers.
+You need [mise](https://mise.jdx.dev). It installs the Go, golangci-lint and deadcode this repository uses, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests and the development stack run in containers.
 
 ```sh
 git clone https://github.com/jlrickert/yoneda.git
@@ -45,6 +45,7 @@ If `mise run check` passes, you are set up.
 | `internal/`               | Everything else. Not importable from outside this module.            |
 | `internal/migrations/sql` | The database migrations.                                             |
 | `scripts/devseed`         | Seeds the stack's fixtures of made-up data.                          |
+| `.claude/`                | The pre-push review agents, the `/pre-push` skill and the push gate. |
 | `docs/`                   | Documentation for people who run yoneda.                             |
 
 ## Making a change
@@ -53,7 +54,8 @@ If `mise run check` passes, you are set up.
 2. Make the change, with tests.
 3. Run `mise run check` until it passes, and `mise run test:pg` if you touched anything that uses the database.
 4. Commit with [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, under 72 characters. The changelog is generated from these messages, so write the summary for a reader of the changelog.
-5. Open a pull request against `main`.
+5. Before you push, run `/pre-push` in Claude Code (see below).
+6. Open a pull request against `main`.
 
 A change to an exported name or signature in `pkg/` is a breaking change for anyone who builds on yoneda. Raise it in an issue before you write it.
 
@@ -72,6 +74,12 @@ The fixtures are the table in `scripts/devseed/main.go`. When you build a memory
 ## Migrations
 
 Migrations are goose SQL files in `internal/migrations/sql/`, embedded in the binary. `yonedad migrate up` applies them, and `yonedad serve` refuses to start while any are pending. A migration that is in a release (a `v*` tag) is never edited, renamed or removed: add a new one. Migrations no release has yet may be edited or folded together. `mise run lint:migrations` enforces this.
+
+## Before you push
+
+`/pre-push` is a Claude Code skill in this repository. It runs `mise run check`, then a set of review agents in `.claude/agents/` in parallel, each looking at one thing in the commits your branch adds: whether the history should be tidied, dead code, released migrations, docs that no longer match, the `pkg/` API, the rules in AGENTS.md, test quality, how many round trips a task takes (APIs are shaped around workflows, not data), and whether a REST API change respects which endpoints are stable (every REST endpoint is unstable unless an ADR declares it stable). When none of them fails, it records a pass for that commit.
+
+A hook in `.claude/settings.json` stops Claude Code from running `git push`, `gh pr create` or `gh pr merge` until a pass is recorded for HEAD. It does not stop a push you make yourself from a terminal, and it judges by HEAD even when you push some other branch.
 
 ## The leak check
 
