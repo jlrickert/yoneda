@@ -23,12 +23,17 @@ const (
 	EnvListen             = "YONEDA_LISTEN"
 	EnvDatabaseURL        = "YONEDA_DATABASE_URL"
 	EnvMigrateDatabaseURL = "YONEDA_MIGRATE_DATABASE_URL"
+	// EnvDevGallery serves the web interface's component gallery when it
+	// is "1". It is for people developing the interface.
+	EnvDevGallery = "YONEDA_DEV_GALLERY"
 )
 
 // Config is yonedad's runtime configuration.
 type Config struct {
 	// Listen is the host:port the HTTP server binds.
 	Listen string
+	// DevGallery serves the web interface's component gallery.
+	DevGallery bool
 	Database
 }
 
@@ -39,8 +44,9 @@ func Load(rt *toolkit.Runtime) (*Config, error) {
 		return nil, err
 	}
 	return &Config{
-		Listen:   getDefault(rt, EnvListen, DefaultListen),
-		Database: database,
+		Listen:     getDefault(rt, EnvListen, DefaultListen),
+		DevGallery: strings.TrimSpace(rt.Get(EnvDevGallery)) == "1",
+		Database:   database,
 	}, nil
 }
 

@@ -12,6 +12,8 @@ jq = "1"
 [[env]]
 YONEDA_LISTEN = "127.0.0.1:{{ env.YONEDA_PORT | default(value='8090') }}"
 YONEDA_DATABASE_URL = "postgres://yoneda:yoneda@127.0.0.1:{{ env.YONEDA_DB_PORT | default(value='56532') }}/yoneda?sslmode=disable"
+# A yonedad run from here shows the component gallery at /admin/components.
+YONEDA_DEV_GALLERY = "1"
 
 # Optional overrides from a git-ignored .env (see .env.example). Loaded last, so it wins.
 [[env]]

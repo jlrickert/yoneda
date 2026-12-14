@@ -1,7 +1,7 @@
 // Package server builds yonedad's HTTP handler.
 //
-// It serves liveness (/healthz) and readiness (/readyz) itself. Memory
-// surfaces mount here as they are built.
+// It serves liveness (/healthz) and readiness (/readyz) itself. The web
+// interface (internal/ui) and the extensions' routes are mounted on it.
 package server
 
 import (

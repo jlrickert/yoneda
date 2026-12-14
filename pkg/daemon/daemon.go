@@ -26,6 +26,7 @@ import (
 	"github.com/jlrickert/yoneda/internal/db"
 	"github.com/jlrickert/yoneda/internal/migrations"
 	"github.com/jlrickert/yoneda/internal/server"
+	"github.com/jlrickert/yoneda/internal/ui"
 )
 
 // Extension adds behavior to yonedad at build time.
@@ -59,14 +60,14 @@ func NewRootCmd(rt *toolkit.Runtime, version string, exts ...Extension) *cobra.C
 	root.SetOut(streams.Out)
 	root.SetErr(streams.Err)
 
-	root.AddCommand(serveCmd(rt, exts), migrateCmd(rt), boot.VersionCmd("yonedad", version))
+	root.AddCommand(serveCmd(rt, version, exts), migrateCmd(rt), boot.VersionCmd("yonedad", version))
 	for _, ext := range exts {
 		root.AddCommand(ext.Commands(rt)...)
 	}
 	return root
 }
 
-func serveCmd(rt *toolkit.Runtime, exts []Extension) *cobra.Command {
+func serveCmd(rt *toolkit.Runtime, version string, exts []Extension) *cobra.Command {
 	var addr string
 	cmd := &cobra.Command{
 		Use:   "serve",
@@ -100,11 +101,26 @@ func serveCmd(rt *toolkit.Runtime, exts []Extension) *cobra.Command {
 				return fmt.Errorf("the database schema is out of date (%d pending): run `yonedad migrate up`", st.Pending)
 			}
 
-			mounts := make([]func(chi.Router), 0, len(exts))
 			names := make([]string, 0, len(exts))
 			for _, ext := range exts {
-				mounts = append(mounts, ext.Routes)
 				names = append(names, ext.Name())
+			}
+			// The interface first, then the extensions' own routes.
+			pagesMount, err := ui.Mount(ui.Options{
+				Version:    version,
+				Extensions: names,
+				Ready:      pool.Ping,
+				Migrations: func(ctx context.Context) (migrations.Status, error) { return migrations.Read(ctx, pool) },
+				Gallery:    cfg.DevGallery,
+				Logger:     log,
+			})
+			if err != nil {
+				return err
+			}
+			mounts := make([]func(chi.Router), 0, len(exts)+1)
+			mounts = append(mounts, pagesMount)
+			for _, ext := range exts {
+				mounts = append(mounts, ext.Routes)
 			}
 
 			srv := &http.Server{

@@ -20,10 +20,16 @@ import (
 // what it printed.
 func run(t *testing.T, ctx context.Context, url string, args ...string) (string, error) {
 	t.Helper()
+	return runWith(t, ctx, url, fakeExt{}, args...)
+}
+
+// runWith is run for a yonedad built with ext.
+func runWith(t *testing.T, ctx context.Context, url string, ext daemon.Extension, args ...string) (string, error) {
+	t.Helper()
 	rt, err := toolkit.NewTestRuntime(t.TempDir(), "/home/tester", "tester")
 	require.NoError(t, err)
 	require.NoError(t, rt.Set("YONEDA_DATABASE_URL", url))
-	root := daemon.NewRootCmd(rt, "test", fakeExt{})
+	root := daemon.NewRootCmd(rt, "test", ext)
 	var out bytes.Buffer
 	root.SetOut(&out)
 	root.SetErr(&out)
@@ -58,8 +64,9 @@ func TestMigrateUpThenStatus(t *testing.T) {
 	require.Contains(t, out, " 0 pending")
 }
 
-// Rule: on a migrated database serve is ready, carries the extensions'
-// routes, and drains when its context ends.
+// Rule: on a migrated database serve is ready, serves the web interface,
+// carries the extensions' routes, and
+// drains when its context ends.
 func TestServeMountsExtensionRoutesAndDrains(t *testing.T) {
 	url := testutil.NewDB(t)
 	_, err := run(t, t.Context(), url, "migrate", "up")
@@ -99,6 +106,16 @@ func TestServeMountsExtensionRoutesAndDrains(t *testing.T) {
 	code, body := get("/fake")
 	require.Equal(t, http.StatusOK, code)
 	require.Equal(t, "fake route", body)
+
+	// The interface, with the status of this server.
+	code, body = get("/admin")
+	require.Equal(t, http.StatusOK, code)
+	require.Contains(t, body, "<code>test</code>")
+	require.Contains(t, body, `<span class="state ok">ready</span>`)
+
+	// The gallery is off unless the server is told to show it.
+	code, _ = get("/admin/components")
+	require.Equal(t, http.StatusNotFound, code)
 
 	cancel()
 	select {

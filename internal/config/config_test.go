@@ -121,3 +121,15 @@ func TestSecretNeverPrints(t *testing.T) {
 		require.NotContains(t, out, "app-password")
 	}
 }
+
+// Rule: the component gallery is for development: it is on only when
+// YONEDA_DEV_GALLERY is exactly 1.
+func TestDevGalleryIsOffUnlessSetToOne(t *testing.T) {
+	for value, want := range map[string]bool{"": false, "0": false, "true": false, "yes": false, "1": true, " 1 ": true} {
+		rt := newRuntime(t)
+		require.NoError(t, rt.Set(config.EnvDevGallery, value))
+		cfg, err := config.Load(rt)
+		require.NoError(t, err)
+		require.Equal(t, want, cfg.DevGallery, "YONEDA_DEV_GALLERY=%q", value)
+	}
+}

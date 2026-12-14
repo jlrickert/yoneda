@@ -1,0 +1,36 @@
+{{define "content"}}
+{{- with .Data}}
+<section class="unit">
+  <div class="unit-label"><h2>This server</h2></div>
+  <div class="unit-body">
+    <dl class="facts">
+      <dt>Version</dt><dd><code>{{.Version}}</code></dd>
+      <dt>Started</dt><dd>{{.Started}}</dd>
+      <dt>Database</dt><dd>{{template "state" .Database}}</dd>
+      <dt>Schema</dt><dd>{{template "state" .Schema}}</dd>
+    </dl>
+    <p class="hint">Checked at {{.Checked}}. Why a check failed is in the server's log, not here.</p>
+  </div>
+</section>
+<section class="unit">
+  <div class="unit-label"><h2>Extensions</h2><span class="count">{{len .Extensions}}</span></div>
+  <div class="unit-body">
+    {{- if .Extensions}}
+    <ul>
+      {{- range .Extensions}}
+      <li><code>{{.}}</code></li>
+      {{- end}}
+    </ul>
+    {{- else}}
+    <p class="empty">This build has no extensions.</p>
+    {{- end}}
+  </div>
+</section>
+<section class="unit warn">
+  <div class="unit-label"><h2>No sign-in yet</h2></div>
+  <div class="unit-body">
+    <p>Every page is open to whoever can reach this server's address, so no page shows anything private or changes anything. Keep yonedad on loopback, or restrict <code>/admin</code> at your proxy.</p>
+  </div>
+</section>
+{{- end}}
+{{end}}

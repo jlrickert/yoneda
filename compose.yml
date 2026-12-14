@@ -57,6 +57,8 @@ services:
       YONEDA_LISTEN: 0.0.0.0:8090
       YONEDA_DATABASE_URL: postgres://yoneda:${POSTGRES_PASSWORD:-yoneda}@postgres:5432/yoneda?sslmode=disable
       YONEDA_MIGRATE_DATABASE_URL: ""
+      # The component gallery at /admin/components, for development.
+      YONEDA_DEV_GALLERY: ${YONEDA_DEV_GALLERY:-1}
     depends_on:
       postgres:
         condition: service_healthy
