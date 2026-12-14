@@ -1,12 +1,30 @@
 # Local development: `podman compose ...` (see the mise.toml tasks).
 #
+#   postgres              the development database (profile `stack`)
 #   postgres-test         throwaway database for `mise run test:pg` (profile `test`)
+#   migrate, yonedad      yonedad itself in containers (profile `stack`)
+#   seed                  seeds a fixture of made-up data (profile `seed`)
 #
 # The defaults here are throwaway development values for containers bound to
-# loopback. Never reuse them anywhere else.
+# loopback. Never reuse them anywhere else. To change one, copy .env.example to
+# .env: compose reads .env from this directory when it exists.
 name: yoneda
 
 services:
+  postgres:
+    profiles: [stack]
+    image: docker.io/library/postgres:18-alpine
+    environment:
+      POSTGRES_USER: yoneda
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yoneda}
+      POSTGRES_DB: yoneda
+    ports: ["127.0.0.1:${YONEDA_DB_PORT:-56532}:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yoneda -d yoneda"]
+      interval: 2s
+      retries: 30
+
   # Throwaway server for `mise run test:pg`. Each test creates its own database.
   postgres-test:
     profiles: [test]
@@ -22,3 +40,63 @@ services:
       test: ["CMD-SHELL", "pg_isready -U yoneda -d yoneda_test"]
       interval: 2s
       retries: 30
+
+  # Applies pending migrations, then exits. `mise run image` builds the image.
+  migrate:
+    profiles: [stack]
+    image: localhost/yoneda:dev
+    pull_policy: never
+    command: ["migrate", "up"]
+    restart: "no"
+    env_file: &env_file
+      - path: .env
+        required: false
+    # These win over .env: inside the stack the database is reached by its
+    # service name, not through the host port.
+    environment: &environment
+      YONEDA_LISTEN: 0.0.0.0:8090
+      YONEDA_DATABASE_URL: postgres://yoneda:${POSTGRES_PASSWORD:-yoneda}@postgres:5432/yoneda?sslmode=disable
+      YONEDA_MIGRATE_DATABASE_URL: ""
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  yonedad:
+    profiles: [stack]
+    image: localhost/yoneda:dev
+    pull_policy: never
+    env_file: *env_file
+    environment: *environment
+    ports: ["127.0.0.1:${YONEDA_PORT:-8090}:8090"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/readyz"]
+      interval: 2s
+      retries: 30
+
+  # Seeds the fixture YONEDA_DEV_FIXTURE names, or the one it seeded last
+  # (solo at first). What is already there is left alone.
+  # `mise run stack` runs it once the rest is up, so what it says is shown.
+  seed:
+    profiles: [seed]
+    image: localhost/yoneda-dev:dev
+    pull_policy: never
+    command: ["devseed"]
+    restart: "no"
+    env_file: *env_file
+    environment:
+      <<: *environment
+      YONEDA_DEV_FIXTURE: ${YONEDA_DEV_FIXTURE:-}
+    volumes: [seed-state:/run/devseed/state]
+    depends_on:
+      yonedad:
+        condition: service_healthy
+
+volumes:
+  pgdata: {}
+  # The fixture seeded last, so `mise run stack` seeds it again.
+  seed-state: {}

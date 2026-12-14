@@ -42,7 +42,9 @@ These rules are binding for every change, by people and by agents. Setup, tasks,
 | `docs`                       | User-facing documentation only.                                                      |
 | `scripts/leak-check.sh`      | The leak check behind `mise run lint:leak`.                                          |
 | `scripts/migration-check.sh` | The released-migration check behind `mise run lint:migrations`.                      |
-| `compose.yml`                | The test database behind `mise run test:pg`.                                         |
+| `scripts/devseed`            | Seeds the development stack's fixtures (`solo`, `team`, `full`). Never released.     |
+| `scripts/stack-fresh.sh`     | Starts the stack over on a new database with a fixture (`mise run stack:<fixture>`). |
+| `compose.yml`                | The development stack and the test database.                                         |
 
 ## Conventions
 

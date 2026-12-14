@@ -2,9 +2,16 @@
 go = "1.26"
 golangci-lint = "2"
 
-[env]
-# Local development defaults. Never put real secrets here.
-YONEDA_LISTEN = "127.0.0.1:8090"
+# Local development defaults; they match compose.yml. Never put real secrets
+# here. A port set in .env needs the URL set there as well: .env is loaded
+# after these lines.
+[[env]]
+YONEDA_LISTEN = "127.0.0.1:{{ env.YONEDA_PORT | default(value='8090') }}"
+YONEDA_DATABASE_URL = "postgres://yoneda:yoneda@127.0.0.1:{{ env.YONEDA_DB_PORT | default(value='56532') }}/yoneda?sslmode=disable"
+
+# Optional overrides from a git-ignored .env (see .env.example). Loaded last, so it wins.
+[[env]]
+_.file = ".env"
 
 [tasks.build]
 description = "Build ./bin/yonedad and ./bin/yoneda"
@@ -43,13 +50,75 @@ description = "Start the throwaway test database"
 run = "podman compose --profile test up -d --wait postgres-test"
 
 [tasks.down]
-description = "Stop the test database"
-run = "podman compose --profile test down"
+description = "Stop every container of this project: the stack and the test database (the volumes are kept)"
+run = "podman compose --profile test --profile stack --profile seed down"
 
-[tasks.dev]
-description = "Run yonedad locally (needs a migrated PostgreSQL at YONEDA_DATABASE_URL)"
-run = "go run ./cmd/yonedad serve"
+[tasks.stack]
+description = "Run everything in containers: PostgreSQL, migrations, yonedad, and the fixture seeded last (solo at first)"
+depends = ["image"]
+run = [
+  "podman compose --profile stack up -d --wait",
+  "podman compose --profile stack --profile seed run --rm seed",
+  'echo "yonedad is running in a container on http://127.0.0.1:${YONEDA_PORT:-8090} (logs: mise run stack:logs)"',
+]
+
+# Each starts the stack over with a new, empty database and seeds one
+# fixture. The fixtures are the table in scripts/devseed/main.go.
+[tasks."stack:solo"]
+description = "Start the stack over with a new database (deleting the old one), seeded for you alone"
+run = "scripts/stack-fresh.sh solo"
+
+[tasks."stack:team"]
+description = "Start the stack over with a new database (deleting the old one): you and made-up people sharing skills"
+run = "scripts/stack-fresh.sh team"
+
+[tasks."stack:full"]
+description = "Start the stack over with a new database (deleting the old one): every fixture together"
+run = "scripts/stack-fresh.sh full"
+
+[tasks."stack:logs"]
+description = "Follow the containerized yonedad's logs"
+run = "podman compose --profile stack logs -f yonedad"
 
 [tasks.image]
-description = "Build the container image with Podman"
-run = "podman build --file Containerfile --tag localhost/yoneda:dev ."
+description = "Build the container images with Podman: yonedad, and the development image that seeds the stack (against the checkouts go.work names, when there is one)"
+run = """
+set -eu
+# A go.work says which modules are built from a checkout on this machine.
+# A container build cannot see those paths, so each checkout is copied to
+# .dev/work and given to the build, which makes the same workspace there.
+stage=.dev/work
+rm -rf "$stage"
+mkdir -p "$stage"
+if [ -f go.work ]; then
+  n=0
+  for dir in $(go work edit -json | sed -n 's/.*"DiskPath": "\\(.*\\)".*/\\1/p'); do
+    [ "$dir" = "." ] && continue
+    if [ ! -f "$dir/go.mod" ]; then
+      echo "image: go.work names $dir, which is not a module's checkout" >&2
+      exit 1
+    fi
+    n=$((n + 1))
+    mkdir "$stage/$n"
+    tar -C "$dir" --exclude .git -cf - . | tar -C "$stage/$n" -xf -
+    echo "image: building against the checkout at $dir, as go.work says"
+  done
+fi
+podman build --build-context work="$stage" --file Containerfile --tag localhost/yoneda:dev .
+exec podman build --build-context work="$stage" --file Containerfile --target dev --tag localhost/yoneda-dev:dev .
+"""
+
+[tasks.work]
+description = "Build against a local checkout of a module in place of the version go.mod pins: adds it to go.work (git-ignored)"
+usage = 'arg "<path>" help="Path to the checkout, for example of github.com/jlrickert/cli-toolkit"'
+run = """
+set -eu
+if [ ! -f "$usage_path/go.mod" ]; then
+  echo "work: $usage_path is not a module's checkout" >&2
+  exit 1
+fi
+[ -f go.work ] || go work init .
+go work use "$usage_path"
+go work edit -go=1.26.0
+echo "go.work now uses $usage_path, on this machine and in the images; remove go.work to build what go.mod pins again"
+"""
