@@ -23,7 +23,7 @@ These rules are binding for every change, by people and by agents. Setup, tasks,
 ## Workflow
 
 1. Branch from `main`.
-2. Run `mise run check` before committing. It builds, lints, tests, and runs the gate's tests and the leak and migration checks. Run `mise run test:pg` too when a change touches the database.
+2. Run `mise run check` before committing. It builds, lints, tests, and runs the gate's tests and the leak and migration checks. Run `mise run test:pg` too when a change touches the database, and `mise run test:e2e` when it touches the web interface.
 3. Commit with Conventional Commits: `type(scope): summary`, under 72 characters. The changelog is generated from these.
 4. Run `/pre-push` before any `git push`, `gh pr create` or `gh pr merge`. It runs the review agents in `.claude/agents/` and records a pass for HEAD; a hook refuses the push without one. Never write the pass marker outside `/pre-push`, and never work around the hook.
 5. No breaking-change markers (`!` or `BREAKING CHANGE:`) while the project is on v0.x without the maintainer's agreement.
@@ -44,6 +44,7 @@ These rules are binding for every change, by people and by agents. Setup, tasks,
 | `internal/migrations`        | Embedded goose migrations (`sql/`). The core owns schema `yoneda`.                         |
 | `internal/testutil`          | Test helpers: a PostgreSQL database per test (`NewDB`, `NewPool`).                         |
 | `DESIGN.md`                  | The web interface's conventions: structure, components, CSS and templates.                 |
+| `e2e`                        | Browser tests (Playwright and axe). A Node project of its own; never released.             |
 | `docs`                       | User-facing documentation only.                                                            |
 | `scripts/leak-check.sh`      | The leak check behind `mise run lint:leak`.                                                |
 | `scripts/migration-check.sh` | The released-migration check behind `mise run lint:migrations`.                            |

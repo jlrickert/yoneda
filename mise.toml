@@ -5,6 +5,8 @@ golangci-lint = "2"
 "go:golang.org/x/tools/cmd/deadcode" = "latest"
 # The push gate and its tests read the hook's JSON with it.
 jq = "1"
+# Node runs the browser tests in e2e/ only; nothing released needs it.
+node = "26"
 
 # Local development defaults; they match compose.yml. Never put real secrets
 # here. A port set in .env needs the URL set there as well: .env is loaded
@@ -34,6 +36,23 @@ run = "go test -race ./..."
 description = "All tests, against the compose test database"
 depends = ["db:test:up"]
 run = 'TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgres://yoneda:yoneda@127.0.0.1:${YONEDA_TEST_DB_PORT:-56533}/yoneda_test?sslmode=disable}" go test -race ./...'
+
+[tasks."e2e:install"]
+description = "Install the browser tests' packages and their browsers"
+dir = "e2e"
+run = ["npm ci", "npx playwright install chromium firefox"]
+
+[tasks."test:e2e"]
+description = "Browser tests in Chromium and Firefox, on a phone's screen and with scripts off, against the compose test database (run e2e:install once first)"
+depends = ["db:test:up"]
+dir = "e2e"
+run = 'TEST_DATABASE_URL="${TEST_DATABASE_URL:-postgres://yoneda:yoneda@127.0.0.1:${YONEDA_TEST_DB_PORT:-56533}/yoneda_test?sslmode=disable}" npx playwright test'
+
+[tasks."test:all"]
+description = "Everything CI runs: check, every Go test against the test database, then the browser tests (run e2e:install once first)"
+depends = ["check"]
+# One after the other: both use the test database's server.
+run = [{ task = "test:pg" }, { task = "test:e2e" }]
 
 [tasks.lint]
 description = "go vet and golangci-lint"

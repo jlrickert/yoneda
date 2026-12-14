@@ -4,7 +4,7 @@ This guide gets you from a fresh clone to a change that is ready for review. The
 
 ## Set up
 
-You need [mise](https://mise.jdx.dev). It installs the Go, golangci-lint, deadcode and jq this repository uses, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests and the development stack run in containers.
+You need [mise](https://mise.jdx.dev). It installs the Go, golangci-lint, deadcode and jq this repository uses, and the Node that runs the browser tests, so you don't need them installed globally. You also need [Podman](https://podman.io) with `podman compose`: the database tests and the development stack run in containers.
 
 ```sh
 git clone https://github.com/jlrickert/yoneda.git
@@ -22,12 +22,15 @@ If `mise run check` passes, you are set up.
 | `mise run build`           | Builds `./bin/yonedad` and `./bin/yoneda`.                                                                          |
 | `mise run test`            | Runs the unit tests with the race detector. Tests that need PostgreSQL skip.                                        |
 | `mise run test:pg`         | Runs every test, against a throwaway PostgreSQL in a container.                                                     |
+| `mise run e2e:install`     | Installs the browser tests' packages and browsers. Run it once, and after the packages change.                      |
+| `mise run test:e2e`        | Runs the browser tests in `e2e/` against the same PostgreSQL.                                                       |
+| `mise run test:all`        | Everything CI runs: `check`, `test:pg`, then `test:e2e`.                                                            |
 | `mise run db:test:up`      | Starts that PostgreSQL on its own. `test:pg` starts it for you.                                                     |
 | `mise run lint`            | Runs `go vet` and golangci-lint.                                                                                    |
 | `mise run lint:leak`       | Fails if a tracked file contains private details or key material.                                                   |
 | `mise run lint:migrations` | Fails if a released migration was changed, two share a version, or a new one is numbered below a released one.      |
 | `mise run test:gate`       | Tests the push gate, `scripts/pre-push-gate.sh`.                                                                    |
-| `mise run check`           | Build, lint, unit tests, the gate's tests, and both checks. CI runs the same, plus the database tests.              |
+| `mise run check`           | Build, lint, unit tests, the gate's tests, and both checks. CI runs the same, plus the database and browser tests.  |
 | `mise run stack`           | Runs PostgreSQL, the migrations and `yonedad` in containers on `127.0.0.1:8090`, and seeds the fixture seeded last. |
 | `mise run stack:solo`      | Starts the stack over with a new database, seeded with the fixture `solo`. Also `stack:team` and `stack:full`.      |
 | `mise run stack:logs`      | Follows the containerized `yonedad`'s logs.                                                                         |
@@ -46,6 +49,7 @@ If `mise run check` passes, you are set up.
 | `internal/`               | Everything else. Not importable from outside this module.            |
 | `internal/migrations/sql` | The database migrations.                                             |
 | `internal/ui`             | The web interface. Its conventions are in [DESIGN.md](DESIGN.md).    |
+| `e2e/`                    | The browser tests: a Node project of its own, never released.        |
 | `scripts/devseed`         | Seeds the stack's fixtures of made-up data.                          |
 | `.claude/`                | The pre-push review agents, the `/pre-push` skill and the push gate. |
 | `docs/`                   | Documentation for people who run yoneda.                             |
@@ -54,7 +58,7 @@ If `mise run check` passes, you are set up.
 
 1. Branch from `main`.
 2. Make the change, with tests.
-3. Run `mise run check` until it passes, and `mise run test:pg` if you touched anything that uses the database.
+3. Run `mise run check` until it passes, `mise run test:pg` if you touched anything that uses the database, and `mise run test:e2e` if you touched the web interface.
 4. Commit with [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, under 72 characters. The changelog is generated from these messages, so write the summary for a reader of the changelog.
 5. Before you push, run `/pre-push` in Claude Code (see below).
 6. Open a pull request against `main`.
@@ -78,6 +82,8 @@ The fixtures are the table in `scripts/devseed/main.go`. When you build a memory
 `yonedad` serves its own web interface, from `internal/ui`: pages rendered on the server with `html/template`, one hand-written stylesheet, and htmx for moving between pages without loading the shell again. There is no build step. [DESIGN.md](DESIGN.md) says how a page is structured, which components it may use, and how the stylesheet and the templates are written. Read it before you add a page or a component.
 
 `mise run stack` shows the component gallery at `/admin/components`: every component in each of its states. It is the place to look at a change to the stylesheet. A server shows it only when `YONEDA_DEV_GALLERY=1`.
+
+The browser tests in `e2e/` drive the interface in Chromium and Firefox, on a phone's screen and with scripts off, and check every page with axe against WCAG 2.2 A and AA. See [e2e/README.md](e2e/README.md).
 
 ## Migrations
 

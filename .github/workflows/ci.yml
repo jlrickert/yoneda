@@ -43,3 +43,50 @@ jobs:
       - run: scripts/pre-push-gate.test.sh
       - run: scripts/leak-check.sh
       - run: scripts/migration-check.sh
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: docker.io/library/postgres:18-alpine
+        env:
+          POSTGRES_USER: yoneda
+          POSTGRES_PASSWORD: yoneda
+          POSTGRES_DB: yoneda_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U yoneda -d yoneda_test"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      # Throwaway credentials for the service container above.
+      TEST_DATABASE_URL: postgres://yoneda:yoneda@127.0.0.1:5432/yoneda_test?sslmode=disable
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      # Node at the version mise.toml pins, and nothing else of it.
+      - uses: jdx/mise-action@v3
+        with:
+          install_args: node
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run typecheck
+      - run: npx playwright test
+      - name: Keep the report and traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7

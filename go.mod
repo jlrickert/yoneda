@@ -2,6 +2,9 @@ module github.com/jlrickert/yoneda
 
 go 1.26.0
 
+// The browser tests are a Node project; no Go tool looks there.
+ignore ./e2e
+
 require (
 	github.com/go-chi/chi/v5 v5.3.2
 	github.com/jackc/pgx/v5 v5.13.0
